@@ -1,9 +1,12 @@
 import { type Title, STEALTH, lateOf, titleOf } from "../sim/stealth";
+import { owned } from "../sim/arsenal";
+import { CAN } from "../sim/weapon";
+import type { Mood } from "../sim/guard";
 import type { World } from "../sim/world";
 import { clock } from "./hud-state";
 
 /** Le pire de ce que pensent les gardes ; `calm` : rien à dire */
-export type Worry = "calm" | "curious" | "search" | "alert";
+export type Worry = "calm" | "curious" | "search" | "camera" | "alert";
 
 /** L'infiltration, telle qu'on la lit en haut de l'écran */
 export interface StealthHud {
@@ -17,6 +20,8 @@ export interface StealthHud {
   /** Ce qu'on a à lancer, sur ce qu'on peut porter */
   readonly cans: number;
   readonly room: number;
+  /** Les balles du pistolet silencieux, s'il est en main ; nul sinon */
+  readonly gun: number | null;
 }
 
 const COUNT = ["Aucun", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept"];
@@ -38,29 +43,43 @@ export function stealthHud({ stealth, watch, me }: World): StealthHud | null {
     return null;
   }
   const awake = watch.guards.filter(({ fighter }) => fighter.alive);
-  const count = (mood: Worry) =>
+  const count = (mood: Mood) =>
     awake.filter((guard) => guard.mood === mood).length;
+  const { lenses, run } = stealth;
+  const down = run.knocks + run.kills;
+  const caught = lenses.some(({ red }) => red > 0);
+  const filmed = lenses.some(({ sees, blind }) => sees && blind === 0);
   const worry =
-    (["alert", "search", "curious"] as const).find((mood) => count(mood) > 0) ??
-    "calm";
+    count("alert") > 0
+      ? "alert"
+      : caught || filmed
+        ? "camera"
+        : ((["search", "curious"] as const).find((mood) => count(mood) > 0) ??
+          "calm");
   const calling = awake.every(
     ({ mood, radio }) => mood !== "alert" || radio > 0,
   );
   const news = {
     // (dans la première ruelle, on apprend le geste)
-    calm: stealth.stage === 0 && stealth.run.knocks === 0 ? LESSON : null,
+    calm: stealth.stage === 0 && down === 0 ? LESSON : null,
     curious: WHY[stealth.why],
     search: several(count("search"), "vous cherche", "vous cherchent"),
+    camera: caught
+      ? "La caméra a prévenu un garde"
+      : "La caméra vous voit : reculez",
     alert: calling ? "Il va donner l’alerte !" : "ALERTE ! Tous arrivent",
   }[worry];
   const { stages } = stealth.plan;
+  const { weapon } = me;
+  const pocket = owned(me, CAN);
   return {
     ...{ worry, news },
     place: stages[stealth.stage]!.name,
     step: stealth.stage,
     steps: stages.length,
-    cans: me.weapon.ammo + me.weapon.spare,
+    cans: pocket ? pocket.ammo + pocket.spare : 0,
     room: STEALTH.cans,
+    gun: weapon.def.hush ? weapon.ammo : null,
   };
 }
 
@@ -104,7 +123,9 @@ export function stealthTale({
     costs: [
       cost("Alertes générales", run.alarms, STEALTH.alarm),
       cost("Gardes en recherche", run.searches, STEALTH.search),
-      cost("Gardes assommés", run.knocks, STEALTH.knock),
+      cost("Caméras au rouge", run.lenses, STEALTH.lens),
+      // (sans effet sur le score : on aime le savoir)
+      cost("Gardes hors d’état de nuire", run.knocks + run.kills, 0),
       { name: "Temps", count: clock(played), lost: lateOf(played) },
     ],
   };

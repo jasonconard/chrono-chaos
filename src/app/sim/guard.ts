@@ -83,6 +83,8 @@ export interface Guard {
   /** Assommé, encore ce temps (s) ; un collègue l'a trouvé */
   nap: number;
   found: boolean;
+  /** Il porte un casque : la première balle dans la tête ne fait que l'emporter */
+  helmet: boolean;
   readonly belief: Belief;
   /** Où porte son regard, d'un bord à l'autre du cône (senses.ts) */
   readonly cone: Float32Array;
@@ -109,7 +111,7 @@ export function createGuard(
     ...{ fighter, round, belief, leg: 0 },
     ...{ mood: "calm", since: 0, gauge: 0, rate: 0, unseen: Infinity },
     ...{ stirred: false, wary: false, radio: -1, nap: 0, found: false },
-    cone: new Float32Array(GUARD.rays),
+    ...{ helmet: false, cone: new Float32Array(GUARD.rays) },
     ...{ goal: null, facing: fighter.body.yaw, linger: 0 },
     checked: false,
     // (chacun son tour)

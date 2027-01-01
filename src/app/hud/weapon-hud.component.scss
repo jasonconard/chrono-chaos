@@ -545,6 +545,11 @@ i {
 
 app-news {
   top: calc(var(--safe-y) + 50px);
+
+  // (en infiltration, le haut est à ce que pensent les gardes)
+  &.low {
+    top: 60%;
+  }
 }
 
 .wound {

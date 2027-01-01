@@ -10,6 +10,7 @@ import { layMine, shootMines } from "./mines";
 import { tryChain } from "./chandelier";
 import { tryKettle } from "./kettle";
 import { shootCameras } from "./screens";
+import { hitLenses } from "./watchers";
 import { shootSwitches } from "./switches";
 import { tryPulley } from "./trap";
 import { shootGlass } from "./glass";
@@ -196,6 +197,7 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     tryPulley(world, by, ray, hit?.t ?? speed * dt, emit);
     shootSwitches(world, by, ray, hit?.t ?? speed * dt, emit);
     shootCameras(world, by, ray, hit?.t ?? speed * dt, emit);
+    hitLenses(world, by, ray, hit?.t ?? speed * dt, emit);
     shootGlass(world, by, ray, hit?.t ?? speed * dt, emit);
     shootProps(world, by, ray, hit?.t ?? speed * dt, emit);
     provoke(world, by, ray, hit?.t ?? speed * dt, emit);

@@ -2,6 +2,7 @@ import { createPlayer, eyeOf } from "./player";
 import type { Room } from "./room";
 import { type Eye, sightOf } from "./senses";
 import type { StealthPlan } from "./stealth";
+import { lensSees } from "./watchers";
 import { type World, command, createWorld, stepWorld } from "./world";
 
 /** Un pas de recherche (s) : une case de 50 cm, donc moins vite qu'un joueur baissé */
@@ -32,6 +33,8 @@ export function wayThrough(
   const { nav } = world;
   const late = Math.round(slack / TICK);
   const trace: Eye[][] = [];
+  const turned: number[][] = [];
+  const lenses = world.stealth!.lenses.map((lens) => ({ ...lens }));
   for (let k = 0; k <= most / TICK + late; k++) {
     trace.push(
       world
@@ -42,6 +45,7 @@ export function wayThrough(
           return eye;
         }),
     );
+    turned.push(world.stealth!.lenses.map(({ yaw }) => yaw));
     for (let i = 0; i < 60 * TICK; i++) {
       stepWorld(world, command(), 1 / 60, () => {});
     }
@@ -65,9 +69,22 @@ export function wayThrough(
     }
     return seen;
   };
+  const filmed = (yaw: number, i: number, cell: number): boolean => {
+    const key = `${cell}:${i}:${yaw.toFixed(1)}`;
+    let seen = known.get(key);
+    if (seen === undefined) {
+      const lens = Object.assign(lenses[i]!, { yaw });
+      const [x, y, z] = [nav.x(cell), nav.height(cell), nav.z(cell)];
+      seen = lensSees(lens, Object.assign(me, { x, y, z }), { blocks });
+      known.set(key, seen);
+    }
+    return seen;
+  };
   const safe = (cell: number, k: number) =>
     [k - late, k, k + late].every(
-      (at) => !trace[at]?.some((eye) => sees(eye, cell)),
+      (at) =>
+        !trace[at]?.some((eye) => sees(eye, cell)) &&
+        !turned[at]?.some((yaw, i) => filmed(yaw, i, cell)),
     );
   const ways = new Map<number, number[]>();
   const around = (cell: number): number[] => {

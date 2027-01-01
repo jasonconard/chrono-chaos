@@ -10,7 +10,7 @@ L'inspiration est [INKOGiTA](https://kalabasa.itch.io/inkogita), pour une idée 
 
 ## Décidé
 
-- **Moyens** : pas d'arme à feu. On assomme un garde par derrière, sans bruit ; il se réveille plus tard, ou un collègue le trouve et donne l'alerte. Chaque garde assommé coûte un peu au score. On lance des objets pour attirer.
+- **Moyens** : on assomme un garde par derrière, sans bruit ; il se réveille plus tard, ou un collègue le trouve et donne l'alerte. Ni assommer ni tuer ne coûte rien : seul compte d'être repéré. Un pistolet silencieux se trouve en route (ajouté le 1er janvier 2027). On lance des objets pour attirer.
 - **Lisibilité** : les gardes, leur cône et le bruit de vos pas sur le radar ; une silhouette fantôme dans le décor, là où ils vous croient, dès qu'ils vous cherchent.
 - **Gardes** : le service de sécurité de l'hôtel capsule, avec lampes torches et talkies-walkies. Nouveaux personnages, à valider sur images.
 - **Trajet** : de la ruelle nord au coffre du bureau du patron, au deuxième étage de l'hôtel.
@@ -64,11 +64,15 @@ Tout se fait au clavier, au tactile et à la manette.
 
 Deux ou trois, aux passages importants : elles balaient, avec un faisceau visible et un voyant. Vert : rien. Orange : elle vous voit. Rouge, après une seconde et demie : elle envoie le garde le plus proche, sans déclencher l'alerte générale. Un objet lancé dessus l'aveugle dix secondes. Le jeu a déjà des caméras à regarder (Tour, éditeur) ; il faut leur apprendre à voir.
 
+### Le pistolet silencieux
+
+Demandé le 1er janvier 2027. Il se trouve au bout du détour, sous la caméra de la cour : trois balles, rien pour le recharger. Une balle dans la tête tue aussitôt, sans bruit au-delà de six mètres. Deux gardes ont un casque, celui des bains et le chef : la première balle l'emporte et alerte le garde, la deuxième le tue avant que son appel parte, si l'on est assez rapide. Ailleurs que dans la tête, la balle blesse et alerte. Un garde tué ne se relève pas, mais un collègue qui trouve le corps donne l'alerte. Une balle aveugle aussi une caméra.
+
 ### Le trajet
 
-1. **La ruelle nord**, un garde, une caméra : on apprend à passer dans son dos.
+1. **La ruelle nord**, un garde : on apprend à passer dans son dos.
 2. **L'avenue**, deux rondes croisées : taxis, abris, et deux façons de traverser, par la chaussée ou par la passerelle.
-3. **L'accueil et les bains de l'hôtel**, un garde assis, un qui marche. Le sol mouillé s'entend.
+3. **L'accueil et les bains de l'hôtel**, un garde assis, un qui marche, et une caméra au bas de l'escalier. Le sol mouillé s'entend.
 4. **Les cabines**, au premier : on traverse celles du bas accroupi pendant qu'une ronde passe devant.
 5. **Le bureau du patron**, au deuxième : une caméra, le chef de la sécurité, et le coffre.
 
@@ -92,7 +96,7 @@ On part de 1 000 points, et l'on en perd.
 | Une alerte générale                                    | 400    |
 | Un garde qui part en recherche                         | 100    |
 | Une caméra au rouge                                    | 100    |
-| Un garde assommé                                       | 50     |
+| Un garde assommé                                       | 0      |
 | Au-delà de quatre minutes, par tranche de dix secondes | 10     |
 
 Bronze : arriver au coffre. Argent : 600 points. Or : 900 points, donc presque sans être soupçonné. À la fin, un titre selon la partie : « Fantôme » sans aucun soupçon, « Marchand de sable » si tout le monde dort, « Discret comme un camion » après trois alertes. Seuils à régler en jouant.
@@ -119,15 +123,20 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
 - [x] 1. Maquettes : radar et cônes, jauge, silhouette, écran de fin. Et le plan du trajet avec les rondes. Dessinées le 31 décembre 2026 dans `design/mobile-arcade-fps.pen`, page « Chrono Chaos, infiltration » ; validées le même jour.
 - [x] 2. Les sens et la croyance, avec deux gardes d'essai pris dans la troupe et une page pour voir ce qu'ils pensent. Codés le 31 décembre 2026, page `#/gardes`.
   - `sim/senses.ts` (cône, jauge, ouïe), `sim/belief.ts` (carte de croyance), `sim/guard.ts` (ronde et quatre états), `sim/watch.ts` (bruits, appel radio, mise en commun). Une partie les reçoit par `createWorld({ watch })` ; sous vos yeux, un garde en alerte se bat comme un bot.
-- [ ] 3. Le défi jouable de bout en bout : fermetures, rondes, objets, assommer, score. Codé le 31 décembre 2026, à essayer sur `#/jeu?epreuve=coffre-du-patron` (ou le bouton de `#/gardes`).
+- [x] 3. Le défi jouable de bout en bout : fermetures, rondes, objets, assommer, score. Codé le 31 décembre 2026, première ruelle validée le même jour, sur `#/jeu?epreuve=coffre-du-patron` (ou le bouton de `#/gardes`).
   - `sim/stealth.ts` (score, canettes, assommer, réveil), `sim/karaoke-stealth.ts` (fermetures, rondes, étapes). À l'écran : `render/stealth-view.ts`, `hud/stealth-hud.component.ts`, `hud/wary.component.ts` ; au son : `audio/stealth-sounds.ts`.
   - Le départ est dans la ruelle de côté, hors de vue : sans bouger, on n'est jamais soupçonné.
   - En alerte, les gardes frappent deux fois plus fort qu'un bot ordinaire. Sans cela, on arrivait au coffre en courant, avec 600 points.
   - Premier essai le 31 décembre 2026 : la première ruelle ne passait pas. Une recherche de chemin l'a confirmé : même un joueur parfait n'atteignait pas l'avenue sans être vu. Corrigé : regard de 13 m et 76° (au lieu de 18 m et 100°), jauge plus lente, pas moins bruyants, rondes qui laissent des moments de dos, conseil à l'écran dans la ruelle.
   - Un test garantit désormais un passage du départ au coffre sans être vu, à une seconde près, une fois le premier garde assommé (`sim/stealth.testing.ts`) : 99 secondes. Le relancer à chaque ronde changée.
   - Les gardes viennent encore de la troupe.
-- [ ] 4. Les caméras.
-- [ ] 5. L'équipe de sécurité : images à valider, puis modèles et sons.
+- [ ] 4. Les caméras. Codées le 31 décembre 2026, à essayer.
+  - Trois : dans la cour (sur le détour seulement), au bas de l'escalier de l'hôtel, et au-dessus du coffre. Aucune dans la première ruelle.
+  - `sim/watchers.ts` (balayage, jauge, rouge, aveuglement), `render/lens-view.ts` (tête, voyant, faisceau). Le faisceau s'arrête sur ce qu'il touche : ce qui est éclairé est ce qu'elle voit.
+  - Un étage compte comme un long détour quand elle choisit le garde le plus proche. Le garde qu'elle envoie n'est pas compté en plus.
+  - Le test de passage tient compte des caméras : 128 secondes sans être vu, à une seconde près, au lieu de 99.
+- [ ] 4 bis. Le pistolet silencieux et les casques. Codés le 1er janvier 2027, à essayer. `HUSH` et `pierce` dans `sim/stealth.ts`, `render/helmets-view.ts` ; le casque est provisoire, à revoir avec l'équipe.
+- [ ] 5. L'équipe de sécurité, casques compris : images à valider, puis modèles et sons.
 - [ ] 6. Réglage de la difficulté, entrée dans les Défis, récompense à choisir.
 
 ## À vérifier sur appareil

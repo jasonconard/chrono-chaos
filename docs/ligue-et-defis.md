@@ -23,7 +23,7 @@ Vingt et un matchs et vingt défis, tous jouables (`#/ligue`). Les seuils des m�
 
 ## Infiltration (en cours)
 
-Une famille à part : « Le coffre du patron », à Karaoké-chō. Elle se joue par `#/jeu?epreuve=coffre-du-patron` et n'est pas encore dans l'écran des défis : il manque les caméras, l'équipe de sécurité, le réglage et la récompense ([plan](plans/2026-12-31-infiltration.md)). Bronze : arriver au coffre ; argent : avec 600 points ; or : avec 900.
+Une famille à part : « Le coffre du patron », à Karaoké-chō. Elle se joue par `#/jeu?epreuve=coffre-du-patron` et n'est pas encore dans l'écran des défis : il manque l'équipe de sécurité, le réglage et la récompense ([plan](plans/2026-12-31-infiltration.md)). Bronze : arriver au coffre ; argent : avec 600 points ; or : avec 900.
 
 ## Ligue amateur (bots faciles)
 

@@ -449,6 +449,10 @@ export class Shooting {
         ...([world, world.stealth] as const),
         (who, out) => this.troupe.of(who)?.headAt(out) ?? null,
         () => this.troupe.double(),
+        (who) => {
+          const view = this.troupe.of(who);
+          return view?.root.visible ? view.skull : null;
+        },
       );
     if (this.stealth) {
       stage.scene.add(this.stealth.root);
@@ -457,6 +461,8 @@ export class Shooting {
       world.stealth &&
       new StealthShow(world, {
         from: (who, name, loud, reach) => this.from(who, name, loud, reach),
+        lens: (at, name, loud) =>
+          this.at(world.stealth!.lenses[at]!.spot, name, loud, 25),
         play: (name, loud) => this.sounds.play(name, loud),
         buzz: (name) => this.haptics.play(name),
         fall: ({ body: { x, y, z } }) => this.effects.puff(x, y + 1, z),
@@ -1745,7 +1751,11 @@ export class Shooting {
     this.sounds.play("splash", mine ? Math.max(0.7, volume) : volume, pan);
     // (le râle de celui qu'on abat s'entend toujours)
     const near = mine && groans(who) ? Math.max(0.6, volume) : volume;
-    this.sounds.cry(who.id, throatIn(who), { dead, mine }, near, pan);
+    // (une balle étouffée ne laisse pas le temps de crier)
+    const hushed = dead && mine && me.weapon.def.hush;
+    if (!hushed) {
+      this.sounds.cry(who.id, throatIn(who), { dead, mine }, near, pan);
+    }
     if (by === me) {
       this.mark = { id: ++this.count, bull: zone === "head", down: dead };
       const ally = allied(who, me);

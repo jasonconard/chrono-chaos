@@ -3,6 +3,7 @@ import type { Player } from "../sim/player";
 import { SIGHT } from "../sim/senses";
 import { STEALTH } from "../sim/stealth";
 import { type Ghost, ghostsOf } from "../sim/watch";
+import { LENS, type Lens, lensFan } from "../sim/watchers";
 import type { World } from "../sim/world";
 import { RADAR } from "./radar";
 
@@ -20,6 +21,8 @@ export interface GuardSign {
   angle: number;
   /** Il me voit en ce moment */
   sees: boolean;
+  /** Une caméra : un carré sur le cadran ; aveugle, elle est `asleep` */
+  readonly camera: boolean;
   /** Le bord de son regard, de gauche à droite : x puis y */
   readonly edge: Float32Array;
 }
@@ -48,13 +51,20 @@ export class WatchReader {
   private readonly found: Ghost[] = [];
   private age = PONDER;
 
-  constructor(guards: readonly Guard[]) {
+  constructor(
+    guards: readonly Guard[],
+    private readonly lenses: readonly Lens[] = [],
+  ) {
+    const sign = (rays: number, camera: boolean) => ({
+      ...{ x: 0, y: 0, level: 0 as -1 | 0 | 1, mood: "calm" as Mood },
+      ...{ asleep: false, gauge: 0, angle: 0, sees: false, camera },
+      edge: new Float32Array(rays * 2),
+    });
     this.signs = {
-      guards: guards.map(({ cone }) => ({
-        ...{ x: 0, y: 0, level: 0 as -1 | 0 | 1, mood: "calm" as Mood },
-        ...{ asleep: false, gauge: 0, angle: 0, sees: false },
-        edge: new Float32Array(cone.length * 2),
-      })),
+      guards: [
+        ...guards.map(({ cone }) => sign(cone.length, false)),
+        ...lenses.map(() => sign(LENS.rays, true)),
+      ],
       ghosts: [] as Point[],
       goal: { x: 0, y: 0 },
       ring: 0,
@@ -67,6 +77,9 @@ export class WatchReader {
     const { body } = world.me;
     world.watch!.guards.forEach((guard, i) =>
       this.read(guard, body, signs.guards[i]!),
+    );
+    this.lenses.forEach((lens, i) =>
+      this.film(lens, world, signs.guards[world.watch!.guards.length + i]!),
     );
     signs.ring = world.watch!.loud / RADAR.range;
     this.age += dt;
@@ -87,13 +100,33 @@ export class WatchReader {
     return signs;
   }
 
+  /** Une caméra : elle a la couleur de son voyant */
+  private film(lens: Lens, { me: { body }, room }: World, out: GuardSign) {
+    const { spot: at, gauge, red, blind, sees } = lens;
+    see(body, at.x, at.z, out);
+    out.angle = Math.atan2(out.x, out.y);
+    out.level = levelOf(at.floor - body.y);
+    out.asleep = blind > 0;
+    out.mood = red > 0 ? "alert" : gauge > 0 ? "search" : "calm";
+    out.gauge = red > 0 && !sees ? 0 : gauge;
+    out.sees = sees && blind === 0;
+    // (celles des autres étages ne se dessinent pas : pas de rayons pour rien)
+    if (out.level === 0 && !out.asleep && Math.hypot(out.x, out.y) < 1.6) {
+      lensFan(lens, room, edge);
+      for (let i = 0; i < edge.length; i += 2) {
+        see(body, edge[i]!, edge[i + 1]!, spot);
+        out.edge[i] = spot.x;
+        out.edge[i + 1] = spot.y;
+      }
+    }
+  }
+
   private read(guard: Guard, me: Player, out: GuardSign): void {
     const { fighter, cone, mood, gauge, rate } = guard;
     const { x, y, z, yaw } = fighter.body;
     see(me, x, z, out);
     out.angle = Math.atan2(out.x, out.y);
-    const up = y - me.y;
-    out.level = up > STEALTH.floor ? 1 : up < -STEALTH.floor ? -1 : 0;
+    out.level = levelOf(y - me.y);
     out.asleep = !fighter.alive;
     out.mood = mood;
     out.gauge = mood === "alert" ? 1 : gauge;
@@ -109,6 +142,10 @@ export class WatchReader {
   }
 }
 
+const levelOf = (up: number) =>
+  up > STEALTH.floor ? 1 : up < -STEALTH.floor ? -1 : 0;
+
+const edge = new Float32Array(LENS.rays * 2);
 const spot: Point = { x: 0, y: 0 };
 
 /** Un endroit du monde, vu de soi : à droite, et devant */

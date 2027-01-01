@@ -95,6 +95,8 @@ export interface WeaponDef {
   };
   /** Ne blesse personne : le bruit de sa chute attire (stealth.ts) */
   readonly lure?: boolean;
+  /** Étouffée : on ne l'entend que de près, et une balle dans la tête tue (stealth.ts) */
+  readonly hush?: boolean;
   /** Se colle à la paroi qu'elle atteint, sans toucher personne en vol (mines.ts) */
   readonly trap?: boolean;
   /** Armé à fond, le coup crache un nuage (hazards.ts) */

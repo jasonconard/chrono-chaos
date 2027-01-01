@@ -37,6 +37,29 @@ export const STEALTH_SOUNDS = {
     note(294, 288, 0.2, 0.44, 1.04),
     note(220, 214, 0.34, 0.44, 1.28),
   ],
+  /** Une caméra vous a dans son faisceau : deux bips étouffés */
+  spying: [note(660, 655, 0.07, 0.34), note(660, 655, 0.07, 0.34, 0.16)],
+  /** Elle appelle : le même bip, plus bas, trois fois serrées */
+  tattle: [
+    note(520, 512, 0.1, 0.5),
+    note(520, 512, 0.1, 0.5, 0.15),
+    note(440, 430, 0.26, 0.5, 0.3),
+  ],
+  /** Elle s'éteint : un choc, et le moteur qui retombe */
+  dazed: [
+    click(0, 1000, 0.9),
+    hiss(1300, 0.12, 0.35, 0.02, 1.2),
+    note(300, 90, 0.4, 0.4, 0.05),
+  ],
+  /** Elle repart */
+  awake: [note(180, 330, 0.3, 0.26), note(660, 655, 0.05, 0.22, 0.32)],
+  /** Une balle emporte un casque : un coup de cloche fêlée */
+  clonk: [
+    click(0, 2600, 0.9),
+    note(1180, 1120, 0.34, 0.42),
+    note(1730, 1690, 0.22, 0.26, 0.004),
+    note(420, 300, 0.16, 0.4),
+  ],
   /** Une canette vide qui tombe, rebondit et roule */
   tin: [
     click(0, 1300, 0.9),

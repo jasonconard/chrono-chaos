@@ -58,7 +58,12 @@ const VIEWS = [
       [5, ...way("17.6,13.2 11.6,13.2 11.6,16.6 17.6,16.6")],
     ],
     posts: [[4, 13.5, 10.2, -90]],
-    eyes: [[21.6, -14.6, 118]],
+    // (la cour, d'un bout à l'autre ; le bas de l'escalier)
+    eyes: [
+      [21.9, -12, -110],
+      [21.9, -12, 112],
+      [4.5, 6.4, 34],
+    ],
     shut: gates(
       // (la salle de jeux et les restaurants, venelle et escaliers de secours compris)
       "-22.9,-10,-20.6,-10 -20.4,-9.4,-20.4,-7.8 -16.6,-18.4,-15,-18.4",
@@ -96,7 +101,7 @@ const VIEWS = [
     route: way("19,19.2 19,17 17.4,15.4 17.4,12.4 18.6,12"),
     rounds: [[7, ...way("16.4,14.2 10,14.2 10,7 18.6,7 18.6,10.2")]],
     posts: [],
-    eyes: [[8.7, 17.6, -22]],
+    eyes: [[20, 13.2, 180]],
     shut: gates("6.4,10.3,8,10.3"),
     marks: [["COFFRE", 19.5, 11.9]],
   },

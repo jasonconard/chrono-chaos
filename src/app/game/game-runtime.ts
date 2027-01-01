@@ -238,7 +238,9 @@ export class GameRuntime {
     const { trial, quest, free } = options;
     const wanted = world.match && world.rules.radar;
     this.radar = wanted && !(trial ?? quest ?? free) ? new Radar() : null;
-    this.signs = world.stealth && new WatchReader(world.watch!.guards);
+    this.signs =
+      world.stealth &&
+      new WatchReader(world.watch!.guards, world.stealth.lenses);
     const place = options.craft ? "own" : knownMap(world.room.id);
     this.ledger =
       options.counts && world.match

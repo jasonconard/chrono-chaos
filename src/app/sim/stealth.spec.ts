@@ -1,4 +1,5 @@
 import { GUARD } from "./guard";
+import { eyeHeight } from "./player";
 import type { Block, Room } from "./room";
 import {
   STEALTH,
@@ -88,14 +89,17 @@ function stage(more: Partial<StealthPlan> = {}) {
   };
 }
 const tally = (more: Partial<Tally> = {}): Tally => ({
-  ...{ alarms: 0, searches: 0, knocks: 0, doubts: 0, slept: new Set() },
+  ...{ alarms: 0, searches: 0, lenses: 0, knocks: 0, kills: 0, doubts: 0 },
+  slept: new Set(),
   ...more,
 });
 
 describe("le score d'une infiltration", () => {
   it("part de 1000 et baisse pour chaque faute", () => {
     expect(scoreOf(tally(), 0)).toBe(1000);
-    expect(scoreOf(tally({ alarms: 1, searches: 1, knocks: 1 }), 60)).toBe(450);
+    expect(scoreOf(tally({ alarms: 1, searches: 1, knocks: 1 }), 60)).toBe(500);
+    // (ni assommer, ni tuer : seul compte d'être repéré)
+    expect(scoreOf(tally({ knocks: 3, kills: 4 }), 60)).toBe(1000);
   });
 
   it("ne coûte rien pendant quatre minutes, puis 10 par tranche entamée", () => {
@@ -188,7 +192,7 @@ describe("une infiltration", () => {
 });
 
 describe("assommer", () => {
-  it("se fait dans le dos, de tout près, et coûte 50 points", () => {
+  it("se fait dans le dos, de tout près, et ne coûte rien", () => {
     const { world, behind, run, first, kinds } = stage();
     behind();
     expect(preyOf(world)).toBe(first);
@@ -196,7 +200,7 @@ describe("assommer", () => {
     expect(first.fighter.alive).toBe(false);
     expect(first.fighter.asleep).toBe(true);
     expect(kinds()).toContain("knock");
-    expect(world.drill!.score).toBe(950);
+    expect(world.drill!.score).toBe(1000);
     expect(world.stealth!.run.doubts).toBe(0);
   });
 
@@ -309,5 +313,128 @@ describe("une canette", () => {
     run(1, { fire: true });
     expect(world.me.weapon.def.id).toBe("can");
     expect(kinds()).not.toContain("click");
+  });
+});
+
+describe("le pistolet silencieux", () => {
+  /** Il est ramassé, et le premier garde est à huit mètres, de dos */
+  function armed(more: Partial<StealthPlan> = {}) {
+    const it = stage({ gun: at(-16, 0), ...more });
+    it.put(-16, 0, -Math.PI / 2);
+    it.run(1);
+    const { world, run, first } = it;
+    const { me } = world;
+    /** Vise cette hauteur de ce garde, et tire une fois */
+    const shoot = (up: number, guard = first) => {
+      const { x, y, z } = guard.fighter.body;
+      const [dx, dz] = [x - me.body.x, z - me.body.z];
+      const yaw = Math.atan2(-dx, -dz);
+      const high = y + up - eyeHeight(me.body) - me.body.y;
+      const pitch = Math.atan2(high, Math.hypot(dx, dz));
+      run(DT, { yaw, pitch, fire: true });
+      run(0.3, { yaw, pitch });
+    };
+    return { ...it, me, shoot };
+  }
+  const HEAD = 1.7;
+
+  it("se trouve en route, avec trois balles, et n'est qu'à vous", () => {
+    const { me, world } = armed();
+    expect(me.weapon.def.id).toBe("silenced");
+    expect([me.weapon.ammo, me.weapon.spare]).toEqual([3, 0]);
+    // (un seul, et aucun garde ne peut le prendre)
+    expect(world.pickups.filter(({ loot }) => !loot)).toHaveLength(1);
+    const { world: other, first, run } = stage({ gun: at(-8, 0) });
+    run(1);
+    expect(first.fighter.weapon.def.id).not.toBe("silenced");
+    expect(other.pickups.find(({ loot }) => !loot)!.wait).toBe(0);
+  });
+
+  it("tue d'une balle dans la tête, sans réveiller le quartier ni rien coûter", () => {
+    const { shoot, first, second, world, stealth, run } = armed();
+    shoot(HEAD);
+    expect(first.fighter.alive).toBe(false);
+    expect(stealth.run.kills).toBe(1);
+    expect(second.mood).toBe("calm");
+    run(60);
+    // (il ne se relève pas, et son corps reste)
+    expect(first.fighter.alive).toBe(false);
+    expect(first.fighter.stays).toBe(true);
+    expect(world.drill!.score).toBe(1000);
+  });
+
+  it("ne laisse pas l'arme du garde par terre", () => {
+    const { shoot, world } = armed();
+    shoot(HEAD);
+    expect(world.pickups.some((p) => p.loot && p.wait === 0)).toBe(false);
+  });
+
+  it("ailleurs que dans la tête, le blesse et lui dit où vous êtes", () => {
+    const { shoot, first } = armed();
+    shoot(1.15);
+    expect(first.fighter.alive).toBe(true);
+    expect(first.fighter.health).toBeLessThan(100);
+    expect(first.mood).toBe("alert");
+    // (son appel n'est pas encore parti : on peut le faire taire)
+    expect(first.radio).toBeGreaterThan(0);
+  });
+
+  it("fait tomber un casque, puis tue", () => {
+    const { shoot, first, kinds, stealth } = armed({
+      watch: { ...base.watch, helmets: [0] },
+    });
+    expect(first.helmet).toBe(true);
+    shoot(HEAD);
+    expect(kinds()).toContain("helmet");
+    expect(first.helmet).toBe(false);
+    expect(first.fighter.health).toBe(100);
+    expect(first.mood).toBe("alert");
+    shoot(HEAD);
+    expect(first.fighter.alive).toBe(false);
+    expect(stealth.run.alarms).toBe(0);
+  });
+
+  it("un garde qui trouve le corps donne l'alerte", () => {
+    const { shoot, first, second, put, until, kinds } = armed();
+    shoot(HEAD);
+    put(-18, -5);
+    const { x, y, z } = first.fighter.body;
+    Object.assign(second.fighter.body, { x: x - 4, y, z, yaw: -Math.PI / 2 });
+    until(() => kinds().includes("found"), 3);
+    expect(kinds()).toContain("found");
+    expect(second.mood).toBe("alert");
+    expect(first.fighter.alive).toBe(false);
+  });
+
+  it("vide, rend les canettes ; et l'on change d'arme à volonté", () => {
+    const { me, run, put, shoot } = armed();
+    run(DT, { swap: true });
+    expect(me.weapon.def.id).toBe("can");
+    run(1);
+    run(DT, { swap: true });
+    expect(me.weapon.def.id).toBe("silenced");
+    run(1);
+    // (on ramasse aussi des canettes le pistolet en main)
+    put(-18, -5);
+    run(DT);
+    expect(me.bag.find(({ def }) => def.id === "can")!.spare).toBe(1);
+    put(-16, 0);
+    for (let i = 0; i < 3; i++) {
+      shoot(3);
+    }
+    run(1);
+    expect(me.weapon.def.id).toBe("can");
+  });
+
+  it("revient avec la partie, et les casques aussi", () => {
+    const { shoot, world, first, me } = armed({
+      watch: { ...base.watch, helmets: [0] },
+    });
+    shoot(HEAD);
+    restart(world);
+    expect(first.helmet).toBe(true);
+    expect(first.fighter.stays).toBe(false);
+    expect(me.weapon.def.id).toBe("can");
+    expect(world.pickups.find(({ loot }) => !loot)!.wait).toBe(0);
   });
 });

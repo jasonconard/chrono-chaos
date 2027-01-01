@@ -1,6 +1,7 @@
 import { KARAOKE_WATCH } from "./karaoke-watch";
 import type { Shut, StealthPlan } from "./stealth";
 import type { Stop } from "./guard";
+import type { LensSpot } from "./watchers";
 
 /** Les étages de l'hôtel (m) */
 const [R, S] = [3.4, 6.8];
@@ -16,6 +17,13 @@ const shut = (kind: Shut["kind"], text: string, y = 0): Shut[] =>
     ...{ kind, y },
     ...{ from: [ax!, az!], to: [bx!, bz!] },
   }));
+
+/** Une caméra : x, y, z et son mur dans le dos (rad), ses deux caps, son étage */
+const lens = (
+  [x, y, z, yaw]: readonly [number, number, number, number],
+  turns: LensSpot["turns"],
+  floor = 0,
+): LensSpot => ({ x, y, z, yaw, turns, floor });
 
 /**
  * De la ruelle nord au coffre du patron, à Karaoké-chō. Le plan se dessine avec
@@ -58,6 +66,14 @@ export const KARAOKE_STEALTH: StealthPlan = {
     ...round("9.2,9 16.8,11.4", R),
     ...round("17.4,16.4", S),
   ],
+  // (au bout du détour, sous la caméra de la cour)
+  gun: { x: 19, y: 0, z: -15.5 },
+  // (la cour, sur le détour ; le bas de l'escalier de l'hôtel ; au-dessus du coffre)
+  lenses: [
+    lens([21.95, 2.9, -12, Math.PI / 2], [0.35, 2.75]),
+    lens([4.42, 2.7, 6.4, -Math.PI / 2], [-1.6, -2.75]),
+    lens([20.08, S + 2.4, 13.2, Math.PI / 2], [0.7, 2.45], S),
+  ],
   stages: [
     {
       ...{ name: "Ruelle nord", min: [-24, -1, -23], max: [24, 3, -5.4] },
@@ -82,6 +98,8 @@ export const KARAOKE_STEALTH: StealthPlan = {
   ],
   watch: {
     ...KARAOKE_WATCH,
+    // (celui des bains, et le chef, au bureau)
+    helmets: [4, 6],
     rounds: [
       // (il tourne longtemps le dos à la ruelle : on apprend à venir derrière lui)
       [

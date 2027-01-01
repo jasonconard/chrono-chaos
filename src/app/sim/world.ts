@@ -189,9 +189,12 @@ import {
   createStealth,
   hearStealth,
   knock,
+  HUSH,
+  pierce,
   resetStealth,
 } from "./stealth";
 import { sightIn } from "./storm";
+import { hitLenses, stepLenses } from "./watchers";
 import {
   Drill,
   DrillEvent,
@@ -663,6 +666,9 @@ export function createWorld(arena: Room, options: WorldOptions = {}): World {
     drill: plan && createDrill(plan, props, nav()),
     pickups: [
       // (un défi se joue avec l'arme donnée)
+      ...(sneaky?.gun
+        ? [{ ...sneaky.gun, gives: HUSH, wait: 0, loot: false, left: 0 }]
+        : []),
       ...(plan ? [] : room.pickups).map((spot, i) => ({
         ...{ ...spot, wait: 0, loot: false, left: 0 },
         gives: others[i % others.length] ?? spot.gives,
@@ -834,7 +840,7 @@ export function stepWorld(
       : (event) => {
           tell(event);
           hearDrill(world, event, tell);
-          hearWatch(world, event);
+          hearWatch(world, event, emit);
           hearStealth(world, event);
         };
   const slowed = timely(world.rules.mode);
@@ -860,6 +866,7 @@ export function stepWorld(
   }
   stepMovers(world, dt, emit);
   stepWatch(world, dt, emit);
+  stepLenses(world, dt, emit);
   for (const fighter of fighters) {
     stepFighter(fighter, dt);
     // (la horde, elle, revient quand une vague l'appelle ; un assommé se réveille)
@@ -957,6 +964,7 @@ function collect(world: World, dt: number, emit: Emit): void {
             !f.vip &&
             !manning(world, f) &&
             !(f === world.me && world.twists?.only) &&
+            !(f !== world.me && world.stealth) &&
             // (un bot ne touche pas à l'arme piégée)
             !(f.brain && world.trap?.spot.pickup === at) &&
             reaches(f, pickup),
@@ -1114,6 +1122,12 @@ function act(
     return;
   }
   if (dry(weapon) && weapon.wait === 0) {
+    // (en infiltration, il ne lui reste que ses canettes, même s'il n'en a plus)
+    const pocket = world.stealth && fighter === world.me && equip(fighter, CAN);
+    if (pocket) {
+      emit({ type: "swap", who: fighter });
+      return;
+    }
     give(fighter, nextWeapon(fighter)?.def ?? LAST);
     emit({ type: "swap", who: fighter });
     return;
@@ -1213,6 +1227,9 @@ export function sightOf({ body, aim }: Fighter): Ray {
   });
 }
 
+/** Une balle passe à côté là où une canette toucherait encore (m) */
+const SLUG = 0.3;
+
 function shoot(world: World, by: Fighter, emit: Emit): void {
   const { def, power } = by.weapon;
   const sight = lensOf(world, by) ?? sightOf(by);
@@ -1226,6 +1243,7 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   tryPulley(world, by, sight, hit?.t ?? def.range, emit);
   shootSwitches(world, by, sight, hit?.t ?? def.range, emit);
   shootCameras(world, by, sight, hit?.t ?? def.range, emit);
+  hitLenses(world, by, sight, hit?.t ?? def.range, emit, SLUG);
   shootGlass(world, by, sight, hit?.t ?? def.range, emit);
   shootProps(world, by, sight, hit?.t ?? def.range, emit);
   provoke(world, by, sight, hit?.t ?? def.range, emit);
@@ -1283,7 +1301,13 @@ export function hurt(
   // (ni le Colosse ni le protégé ne tombent d'un seul coup)
   const lethal =
     world.rules.lethal && !who.giant && !who.vip && cause !== "cat" && !fall;
-  const health = lethal ? 0 : who.health - absorb(who, zone, force);
+  const pierced = cause ? null : pierce(world, who, by, zone);
+  if (pierced === "helmet") {
+    wound(who, by, zone, side, who.health);
+    emit({ type: "helmet", who, by });
+    return;
+  }
+  const health = lethal || pierced ? 0 : who.health - absorb(who, zone, force);
   const crush = cause === "crush";
   const burn = cause === "burn";
   const dead = wound(who, by, zone, side, health, !burn);
@@ -1322,7 +1346,8 @@ export function leave(world: World, who: Fighter, emit: Emit): void {
   const { pickups, room, turret } = world;
   dismount(turret, who);
   standFrom(world, who, emit);
-  if (who.feral) {
+  // (en infiltration, on n'a que ce qu'on trouve)
+  if (who.feral || world.stealth) {
     return;
   }
   const at = drop(who, pickups, room);

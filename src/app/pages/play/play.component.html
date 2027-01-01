@@ -27,7 +27,7 @@
     [door]="hud()?.door ?? null"
     [stance]="hud()?.stance ?? 'stand'"
     [melee]="(hud()?.melee ?? false) || !!hud()?.stealth"
-    [cans]="hud()?.stealth?.cans ?? null"
+    [cans]="hud()?.stealth?.gun === null ? hud()!.stealth!.cans : null"
     [class.away]="
       hud()?.device !== 'touch' ||
       hud()?.paused === true ||
