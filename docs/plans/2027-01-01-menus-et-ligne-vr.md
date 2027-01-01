@@ -22,7 +22,7 @@ Demandé le 1er janvier 2027, fait dans la nuit sans maquettes à valider : les 
 
 ## Pas fait
 
-Ligue et défis, ses propres cartes en solo, créateur de personnage, radar, tourelle et écrans de surveillance.
+Le créateur de personnage. La Ligue et les défis, ses propres cartes en solo, le radar, la tourelle et les écrans de surveillance ont suivi le même jour (README, « Casque VR »).
 
 ## À vérifier sur le Quest 3
 

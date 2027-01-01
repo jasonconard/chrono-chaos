@@ -93,6 +93,7 @@ export function trialsSheet(family: Family, { show, leave }: DarePages): Sheet {
         button(at(i), trial.name, () => show(trial), {
           more: isOpen(trial, progress) ? MAPS[trial.map].name : "Fermée",
           image: `assets/menu/maps/${trial.map}.webp`,
+          badge: true,
         }),
         medalAt(badge(at(i)), progress[trial.id]?.medal ?? null),
       ]),

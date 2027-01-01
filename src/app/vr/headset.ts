@@ -2,9 +2,13 @@ import { Group, Vector3, type WebGPURenderer } from "three/webgpu";
 import type { LocalPlayer, View } from "../game/local-player";
 import { useHint } from "../game/use-hint";
 import { type Actions, emptyActions } from "../input/actions";
-import type { HitMark, Hurt } from "../game/hud-state";
+import type { HitMark, HudState, Hurt } from "../game/hud-state";
 import { perilOf } from "../game/peril";
+import type { Blip } from "../game/radar";
 import type { Rank } from "../game/standings";
+import type { WatchSigns } from "../game/watch-signs";
+import { SIZE as RADAR_SIZE, paintBlips, paintWatch } from "../hud/radar-paint";
+import { SIZE as WARY_SIZE, isWatched, paintWary } from "../hud/wary-paint";
 import { CharacterView } from "../render/character-view";
 import { disposeTree } from "../render/dispose";
 import type { PlayState } from "../net/play";
@@ -13,11 +17,14 @@ import { vigour } from "../game/colossus-tale";
 import type { Weapon } from "../sim/weapon";
 import type { World } from "../sim/world";
 import { guests, places } from "./company";
-import { fallenPage, waitPage, wristPage } from "./board";
+import { cameraPage, fallenPage, toastOf, waitPage, wristPage } from "./board";
+import { Dial, dialFace } from "./dial";
 import { Footing, blinded } from "./footing";
 import { Measures, type Report, crowdName, linesOf } from "./measures";
+import { Monitor } from "./monitor";
 import { VrPads } from "./pads";
 import type { VrPrefs } from "./prefs";
+import { ASIDE, type Post, Seat } from "./seat";
 import { Veil } from "./veil";
 import { type Wearer, shake } from "./wearer";
 import { type Arms, Wielder } from "./wielder";
@@ -25,8 +32,8 @@ import { Wrist } from "./wrist";
 
 /** Assez pour un Quest 3, et ce qu'on veut tenir */
 export const RATE = 72;
-/** Ce que la visite sait montrer : ni la tourelle, ni les écrans des caméras */
-const USES: ReadonlySet<string | null> = new Set([
+/** Ce que fait la visite, les mains vides : ni tourelle, ni écrans des caméras */
+const CALM_USES: ReadonlySet<string | null> = new Set([
   ...["Ouvrir", "Fermer", "Appuyer"],
 ]);
 /** Le panneau, au-dessus de la main (m) ; elle est levée devant soi à moins de tant (m) */
@@ -52,6 +59,8 @@ export interface HeadsetParts {
     readonly ranks: readonly Rank[] | null;
     readonly notice: string | null;
     readonly waiting: PlayState | null;
+    /** Ce que montrerait l'écran */
+    readonly hud: HudState | null;
   };
   /** L'arme suivante de tout l'arsenal, au stand de tir */
   rearm(): void;
@@ -68,6 +77,14 @@ const TOAST = { wide: 0.9, far: 1.6, down: 0.42, pace: 4 } as const;
 const CALM: Readonly<Actions> = emptyActions();
 /** Tendue ou armée à fond */
 const TAUT = { force: 0.35, time: 40 } as const;
+/** Un geste possible, ou ce que pensent les gardes : lu, ça s'efface (s) */
+const READ = 5;
+/** Le radar, à gauche de la main gauche et un peu plus bas (m) */
+const RADAR = { wide: 0.17, side: 0.18, down: 0.02 } as const;
+/** D'où l'on est vu : un cercle autour du regard (m) */
+const WARY = { wide: 1, far: 1.5 } as const;
+/** L'écran d'une caméra, et ce qui s’écrit au-dessus (m) */
+const CAMERA = { far: 1.5, over: 0.53, wide: 1 } as const;
 /** Une arme dans la main gauche : le panneau attend qu'on la ramène vers soi (m) */
 const NEAR = 0.4;
 /** Un coup reçu, dans les deux mains */
@@ -87,6 +104,17 @@ export class Headset {
   private readonly veil = new Veil();
   private readonly wrist = new Wrist();
   private readonly board = new Wrist(BOARD.wide, true, { w: 800, h: 270 });
+  private readonly radar = new Dial(RADAR.wide, RADAR_SIZE);
+  private readonly wary = new Dial(WARY.wide, WARY_SIZE);
+  private readonly seat: Seat;
+  /** Assis à l'image d'avant : se lever ne tourne pas la pièce */
+  private sat: Post | null = null;
+  /** L'écran des caméras, fabriqué quand on s'en sert */
+  private monitor: Monitor | null = null;
+  private readonly label = new Wrist(CAMERA.wide, true, { w: 1000, h: 140 });
+  /** La phrase sous le regard, et depuis quand (s) */
+  private said: string | null = null;
+  private told = 0;
   private readonly measures: Measures;
   private readonly to = new Vector3();
   private readonly wielder: Wielder;
@@ -118,7 +146,12 @@ export class Headset {
   ) {
     const { stage, hands: arms, armed, map } = parts;
     this.pads = new VrPads(() => wearer.held, prefs.smooth, armed);
-    this.pads.mayUse = () => USES.has(useHint(parts.world));
+    this.pads.mayUse = () => {
+      const hint = useHint(parts.world);
+      return armed ? hint !== null : CALM_USES.has(hint);
+    };
+    this.seat = new Seat(parts.world, parts.player);
+    parts.player.stays = true;
     this.footing = new Footing(prefs.seated);
     this.measures = new Measures(map, wearer.session.frameRate ?? RATE);
     if (parts.world.match) {
@@ -127,7 +160,8 @@ export class Headset {
     const { rig, veil, wrist } = this;
     const { left, right } = wearer.hands;
     rig.add(stage.camera, left, right, wrist.mesh);
-    rig.add(this.board.mesh, this.toast.mesh);
+    rig.add(this.board.mesh, this.toast.mesh, this.label.mesh);
+    rig.add(this.radar.mesh, this.wary.mesh);
     this.hurt = parts.news().hurt?.id ?? 0;
     stage.scene.add(rig, veil.mesh);
     this.wielder = new Wielder(arms, parts.world, wearer.palms);
@@ -164,6 +198,23 @@ export class Headset {
     return this.measures.report();
   }
 
+  /** Qui l'on entend autour de soi */
+  blips(blips: readonly Blip[]): void {
+    this.radar.show((pen) => {
+      paintBlips(pen, blips);
+      dialFace(pen, RADAR_SIZE);
+    });
+  }
+
+  /** L'infiltration : ce que voient les gardes, et de quel côté ils nous voient */
+  watch(signs: WatchSigns): void {
+    this.radar.show((pen) => {
+      paintWatch(pen, signs);
+      dialFace(pen, RADAR_SIZE);
+    });
+    this.wary.show(isWatched(signs) ? (pen) => paintWary(pen, signs) : null);
+  }
+
   /** Avant la simulation : où il regarde, et les pas qu'il a faits dans sa pièce */
   steer(actions: Readonly<Actions>, elapsed: number): void {
     const { footing, pads, wearer } = this;
@@ -178,8 +229,16 @@ export class Headset {
     }
     const { yaw, pitch, head } = wearer;
     const heading = player.heading();
+    const post = this.seat.find();
+    const was = this.sat;
+    this.sat = post;
     if (this.faced === null) {
       footing.yaw = heading - yaw;
+    } else if (post ?? was) {
+      // (le cap est celui du canon ; en s'asseyant dos au poste, on se retourne vers lui)
+      const off = this.seat.front - footing.yaw - yaw;
+      const aside = off - Math.PI * 2 * Math.round(off / (Math.PI * 2));
+      footing.yaw += post && !was && Math.abs(aside) > ASIDE ? aside : 0;
     } else if (Math.abs(heading - this.faced) > 1e-3) {
       // (un téléporteur l'a tourné vers sa sortie)
       footing.yaw += heading - this.faced;
@@ -188,19 +247,31 @@ export class Headset {
     footing.yaw += pads.turned();
     footing.track(head);
     pads.low = this.parts.armed && footing.low;
-    if (world.me.alive) {
+    if (post) {
+      // (assis : la tête bouge, le corps reste)
+    } else if (world.me.alive) {
       player.shift((body) => footing.walk(body, world.room.blocks));
     } else {
       footing.gather();
     }
-    this.moving = Math.hypot(actions.moveX, actions.moveY) > 0.02;
-    this.parts.hands.stow(this.asking);
-    if (this.parts.armed && !ranks && !this.asking) {
+    const steps = Math.hypot(actions.moveX, actions.moveY) > 0.02;
+    // (un bond vers un garde emporte aussi la vue)
+    this.moving = (steps && !post) || !!world.stealth?.lunge;
+    this.parts.hands.stow(this.asking || post !== null);
+    if (this.parts.armed && !ranks && !this.asking && !post) {
       actions = this.wield(actions, elapsed);
     }
     player.look(actions);
     this.faced = footing.yaw + yaw;
-    player.face(this.faced, pitch);
+    if (post) {
+      const held = this.asking || ranks !== null || !wearer.held.right;
+      this.seat.point(wearer.palms.right.ray, footing.yaw, held);
+      const { ray, mouth } = this.seat;
+      this.wielder.sit(ray, mouth, this.rig);
+      player.point(ray);
+    } else {
+      player.face(this.faced, pitch);
+    }
     if (pads.called()) {
       void this.invite();
     }
@@ -231,6 +302,8 @@ export class Headset {
     veil.update(elapsed, prefs.vignette && this.moving, dim, peril);
     this.present(elapsed, ranks !== null);
     this.announce(elapsed);
+    this.film(elapsed);
+    this.look(elapsed);
     const { mesh } = wrist;
     const { left } = wearer.hands;
     mesh.position.copy(left.position).y += PANEL.up;
@@ -272,15 +345,77 @@ export class Headset {
     const { toast, rig, to, wearer } = this;
     const { head, yaw } = wearer;
     const { mesh } = toast;
-    const { notice } = this.parts.news();
+    const { notice, hud, ranks } = this.parts.news();
+    const line = toastOf(notice, ranks ? null : hud);
+    this.told = line === this.said ? this.told + elapsed : 0;
+    if (line !== this.said) {
+      this.said = line;
+      toast.refresh();
+    }
     // (à terre, le grand panneau la dit)
-    const shown = notice !== null && !this.asking && !this.board.mesh.visible;
+    const fresh = line !== null && (line === notice || this.told < READ);
+    const shown = fresh && !this.asking && !this.board.mesh.visible;
     to.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(TOAST.far);
     to.add(head).y -= TOAST.down;
     const k = mesh.visible ? 1 - Math.exp(-TOAST.pace * elapsed) : 1;
     mesh.position.lerp(to, k);
     mesh.lookAt(rig.localToWorld(to.copy(head)));
-    toast.update(elapsed, shown, () => ({ title: notice ?? "", lines: [] }));
+    toast.update(elapsed, shown, () => ({ title: line ?? "", lines: [] }));
+  }
+
+  /** Le radar près de la main gauche, et les regards autour du sien */
+  private look(elapsed: number): void {
+    const { radar, wary, rig, to, wearer } = this;
+    const { head, yaw, gaze, hands } = wearer;
+    const { world, news } = this.parts;
+    const playing =
+      world.me.alive && !this.asking && !news().ranks && this.sat !== "screen";
+    const { position } = radar.mesh;
+    position.copy(hands.left.position).y -= RADAR.down;
+    position.x -= Math.cos(yaw) * RADAR.side;
+    position.z += Math.sin(yaw) * RADAR.side;
+    radar.mesh.lookAt(rig.localToWorld(to.copy(head)));
+    radar.update(elapsed, playing && wearer.tracked);
+    wary.mesh.position.copy(gaze).multiplyScalar(WARY.far).add(head);
+    wary.mesh.lookAt(rig.localToWorld(to.copy(head)));
+    wary.update(elapsed, playing);
+  }
+
+  /** Devant l'ordinateur : l'image de la caméra, sur un écran qui ne suit pas la tête */
+  private film(elapsed: number): void {
+    const { rig, to, wearer, seat, label, veil } = this;
+    const { renderer, stage, news } = this.parts;
+    const lens = seat.lens();
+    const shown = lens !== null && !this.asking;
+    label.update(elapsed, shown, () => cameraPage(news().hud ?? {}));
+    if (!shown) {
+      if (this.monitor) {
+        this.monitor.root.visible = false;
+      }
+      return;
+    }
+    if (!this.monitor) {
+      this.monitor = new Monitor();
+      rig.add(this.monitor.root);
+    }
+    const { root } = this.monitor;
+    if (!root.visible) {
+      root.visible = true;
+      const { x, y, z } = wearer.head;
+      const { yaw } = wearer;
+      const [dx, dz] = [
+        -Math.sin(yaw) * CAMERA.far,
+        -Math.cos(yaw) * CAMERA.far,
+      ];
+      root.position.set(x + dx, y, z + dz);
+      label.mesh.position.set(x + dx, y + CAMERA.over, z + dz);
+      for (const one of [root, label.mesh]) {
+        one.lookAt(rig.localToWorld(to.copy(wearer.head)));
+      }
+    }
+    this.monitor.film(renderer, stage.scene, lens, [
+      ...[rig, veil.mesh, this.wielder.dot],
+    ]);
   }
 
   /** Touché : du rouge du côté d'où ça vient, et les deux manettes */
@@ -378,7 +513,7 @@ export class Headset {
     const { length } = this.friends;
     const wait = this.inviting ? "Ils arrivent…" : "On mesure…";
     if (this.parts.armed) {
-      return wristPage(this.parts.world, run);
+      return wristPage(this.parts.world, run, this.parts.news().hud);
     }
     return {
       title: this.parts.map,
@@ -445,6 +580,8 @@ export class Headset {
     hands.loosen(false);
     stage.camera.add(hands.root);
     player.point(null);
+    player.stays = false;
+    this.monitor?.dispose();
     this.friends.forEach((friend) => friend.dispose());
     this.friends = [];
     disposeTree(this.rig);

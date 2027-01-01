@@ -51,6 +51,8 @@ export class LocalPlayer {
   private readonly scoping = new Scoping();
   private readonly rng = createRng(7);
   private readonly eye = { x: 0, y: 0, z: 0 };
+  /** Devant un ordinateur, il garde ses yeux : au casque, la caméra a son propre écran */
+  stays = false;
   /** Boutons tenus, et ceux appuyés depuis le dernier pas */
   private readonly held = { crouch: false, cover: false, fire: false };
   private readonly pressed = { crouch: false, cover: false, fire: false };
@@ -171,7 +173,7 @@ export class LocalPlayer {
   view(alpha: number): Readonly<View> {
     const { before, out, input } = this;
     const { body } = this.world.me;
-    const eye = lensOf(this.world, this.world.me) ?? eyeOf(body, this.eye);
+    const eye = this.lens() ?? eyeOf(body, this.eye);
     out.x = before.x + (eye.x - before.x) * alpha;
     out.y = before.y + (eye.y - before.y) * alpha;
     out.z = before.z + (eye.z - before.z) * alpha;
@@ -240,9 +242,13 @@ export class LocalPlayer {
     this.emit(event);
   };
 
+  private lens(): Ray | null {
+    return this.stays ? null : lensOf(this.world, this.world.me);
+  }
+
   private remember(): void {
     const { me } = this.world;
-    const { x, y, z } = lensOf(this.world, me) ?? eyeOf(me.body, this.before);
+    const { x, y, z } = this.lens() ?? eyeOf(me.body, this.before);
     const { drop } = me.body.stance;
     Object.assign(this.before, { x, y, z, drop });
   }

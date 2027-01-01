@@ -143,6 +143,21 @@ export class Wielder {
     return fire === actions.fire ? actions : { ...actions, fire };
   }
 
+  /** Assis à un poste : plus rien en main, et le tir part du canon */
+  sit(ray: Ray | null, mouth: Vector3, rig: Object3D): void {
+    const { arms, a } = this;
+    this.busy = this.hidden = false;
+    this.pull = null;
+    this.ray = ray;
+    this.def = null;
+    if (ray) {
+      // (la traînée des balles part de la main : elle est au bout du canon)
+      const { right } = arms.grips;
+      right.position.copy(rig.worldToLocal(a.copy(mouth)));
+    }
+    this.mark(ray, this.world.me.weapon.def.range);
+  }
+
   /** La pièce posée dans la carte : d'où part le coup, et vers où. `gaze` : le regard, ici */
   aim(rig: Object3D, gaze: Vector3): void {
     const { arms, world, a, b, eye } = this;
@@ -171,11 +186,13 @@ export class Wielder {
 
   /** Un fusil de précision montre où il vise : zoomer toute la vue donnerait la nausée */
   private spot(def: WeaponDef, aiming: boolean): void {
-    const { dot, ray, world } = this;
-    const hit =
-      def.scope && aiming && ray
-        ? trace(world, world.me, ray, def.range)
-        : null;
+    this.mark(def.scope && aiming ? this.ray : null, def.range);
+  }
+
+  /** Le point rouge, là où ce rayon touche ; nul : aucun */
+  mark(ray: Ray | null, range: number): void {
+    const { dot, world } = this;
+    const hit = ray && trace(world, world.me, ray, range);
     dot.visible = hit !== null;
     if (hit) {
       dot.position.set(hit.x, hit.y, hit.z);
@@ -234,7 +251,7 @@ export class Wielder {
     const { palms, a, arms } = this;
     const { quaternion } = arms.grips.right;
     const [ahead, up] = SHAPES[def.id].muzzle;
-    if (def.id !== "knuckles") {
+    if (def.id !== "knuckles" && def.id !== "fists") {
       quaternion.copy(palms.right.grip).multiply(UPRIGHT);
     }
     a.set(0, up, -ahead).applyQuaternion(quaternion).add(palms.right.at);

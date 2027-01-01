@@ -159,7 +159,7 @@ export class Screen {
   }
 
   private button(button: Button, lit: boolean): void {
-    const { at, label, more, image, face, tone, on, off } = button;
+    const { at, label, more, image, face, tone, on, off, badge } = button;
     const { pen } = this;
     const main = tone === "main";
     const full = on || main;
@@ -188,6 +188,7 @@ export class Screen {
       x += wide;
       w -= wide;
     }
+    w -= badge ? at.h * 0.75 : 0;
     // (une flèche, ou une touche du clavier, se lit de loin)
     const size =
       label.length === 1

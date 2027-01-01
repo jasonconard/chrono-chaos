@@ -443,6 +443,7 @@ export class GameRuntime {
         ...{ hurt: shooting.hurt, mark: shooting.mark, ranks: this.ranks },
         notice: shooting.notice?.text ?? null,
         waiting: this.net?.state ?? null,
+        hud: this.hud,
       }),
     });
     this.headset = headset;

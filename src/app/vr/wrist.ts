@@ -44,6 +44,11 @@ export class Wrist {
     this.mesh.visible = false;
   }
 
+  /** Le texte a changé : sans attendre */
+  refresh(): void {
+    this.age = EVERY;
+  }
+
   /** `write` n'est appelé que lorsqu'il faut redessiner */
   update(
     dt: number,

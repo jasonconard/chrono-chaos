@@ -23,6 +23,8 @@ export interface Button extends Base {
   /** L'image est un portrait : on n'en montre que le visage */
   readonly face?: boolean;
   readonly tone?: "main" | "back";
+  /** Un signe se pose à son bout droit : le texte s'arrête avant */
+  readonly badge?: boolean;
   /** Choisi */
   readonly on?: boolean;
   /** Rien à faire ici pour l'instant */

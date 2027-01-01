@@ -833,7 +833,7 @@ export class Shooting {
     this.thunder(dt);
     this.notices.update(dt);
     this.feed.update(dt);
-    this.turret?.update(this.world.turret, this.world);
+    this.turret?.update(this.world.turret, this.world, this.hands.loose);
     this.quest?.update(dt, this.stage.camera);
     this.heist?.update(dt, this.stage.camera);
     this.giant?.update(dt, this.stage.camera);

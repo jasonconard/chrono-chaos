@@ -436,7 +436,9 @@ export class Shell {
             this.hud = hud;
           }
         },
-        ...{ onRadar: nothing, onWatch: nothing, onPress: nothing },
+        onRadar: (blips) => this.headset?.blips(blips),
+        onWatch: (signs) => this.headset?.watch(signs),
+        onPress: nothing,
       });
       if (late()) {
         runtime.dispose();

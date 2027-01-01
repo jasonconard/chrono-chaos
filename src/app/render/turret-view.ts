@@ -83,7 +83,8 @@ export class TurretView {
     this.root.rotation.y = yaw;
   }
 
-  update(turret: Turret | null, { me }: World): void {
+  /** `apart` : au casque, le mien reste sur son pied au lieu d'être dans mes mains */
+  update(turret: Turret | null, { me }: World, apart = false): void {
     if (!turret) {
       return;
     }
@@ -93,7 +94,7 @@ export class TurretView {
     }
     this.gun.rotation.x = by ? by.body.pitch : SLUMP;
     // (la mienne est dans mes mains)
-    this.gun.visible = by !== me;
+    this.gun.visible = apart || by !== me;
     const heat = heatOf(turret);
     this.gun.material.emissive
       .copy(this.red)

@@ -1,6 +1,12 @@
+import { loadLoadout } from "../game/loadout";
+import { goalOf } from "../game/medals";
+import { type StealthHud, stealthHud } from "../game/stealth-hud";
+import { TRIALS } from "../game/trials";
+import { trialOf } from "../game/solo";
+import { ARENAS } from "../sim/arenas";
 import { ROOM } from "../sim/room";
 import { createWorld } from "../sim/world";
-import { fallenPage, waitPage, wristPage } from "./board";
+import { fallenPage, toastOf, waitPage, wristPage } from "./board";
 
 describe("ce qu'on lit dans le casque", () => {
   it("à l'entraînement, compte les cibles", () => {
@@ -39,5 +45,41 @@ describe("ce qu'on lit dans le casque", () => {
     expect(waitPage("waiting")!.title).toBe("On attend les autres");
     expect(waitPage("on")).toBeNull();
     expect(waitPage(null)).toBeNull();
+  });
+
+  it("dit la chaleur du canon où l'on est assis", () => {
+    const world = createWorld(ROOM, { bots: ["rosa"] });
+    expect(wristPage(world, null, { heat: 40 }).lines[0]).toContain("40 %");
+    expect(wristPage(world, null, { heat: 100 }).lines[0]).toContain(
+      "Surchauffe",
+    );
+  });
+
+  it("dans une épreuve, montre la médaille à viser, en sept lignes au plus", () => {
+    for (const trial of TRIALS) {
+      const world = createWorld(
+        ARENAS[trial.map],
+        trialOf(trial, loadLoadout(), 1),
+      );
+      const aim = { medal: "gold" as const, line: goalOf(trial, "gold") };
+      const stealth = stealthHud(world);
+      const { title, lines } = wristPage(world, null, { aim, stealth });
+      expect(lines.length, trial.id).toBeLessThanOrEqual(7);
+      expect(lines.join(), trial.id).toContain("Or : ");
+      expect(`${title} ${lines.join()}`, trial.id).not.toMatch(
+        /Infinity|undefined|NaN/,
+      );
+    }
+  });
+
+  it("sous le regard : l'annonce, puis le geste, puis les gardes", () => {
+    const stealth = { news: "ALERTE ! Tous arrivent" } as StealthHud;
+    expect(toastOf("Talisman !", { door: "Assommer", stealth })).toBe(
+      "Talisman !",
+    );
+    expect(toastOf(null, { door: "Assommer", stealth })).toContain("assommer");
+    // (une porte se devine)
+    expect(toastOf(null, { door: "Ouvrir", stealth })).toContain("ALERTE");
+    expect(toastOf(null, { door: "Ouvrir" })).toBeNull();
   });
 });
