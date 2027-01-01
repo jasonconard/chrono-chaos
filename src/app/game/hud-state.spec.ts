@@ -1,7 +1,13 @@
 import { HudState, sameHud } from "./hud-state";
 
 const state: HudState = {
-  ...{ paused: false, device: "touch", locked: false, firing: false },
+  ...{
+    paused: false,
+    device: "touch",
+    locked: false,
+    walks: false,
+    firing: false,
+  },
   ...{ weapon: "revolver", other: null, draw: "none", drawTime: 0 },
   ...{
     ammo: 6,

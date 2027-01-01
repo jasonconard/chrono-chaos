@@ -45,6 +45,16 @@ const ICONS = {
         </p>
       }
     </div>
+    @if (hud().device === "keyboard" && hud().alive) {
+      <div class="keys">
+        <p [class.on]="hud().walks">
+          <b>X</b> {{ hud().walks ? "Vous marchez : courir" : "Marcher" }}
+        </p>
+        <p [class.on]="hud().stance === 'crouch'">
+          <b>C</b> Se baisser <small>(tenir)</small>
+        </p>
+      </div>
+    }
   `,
   styleUrl: "./stealth-hud.component.scss",
   host: { "[class]": "stealth().worry" },

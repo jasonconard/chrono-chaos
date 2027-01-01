@@ -129,6 +129,7 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
   - En alerte, les gardes frappent deux fois plus fort qu'un bot ordinaire. Sans cela, on arrivait au coffre en courant, avec 600 points.
   - Premier essai le 31 décembre 2026 : la première ruelle ne passait pas. Une recherche de chemin l'a confirmé : même un joueur parfait n'atteignait pas l'avenue sans être vu. Corrigé : regard de 13 m et 76° (au lieu de 18 m et 100°), jauge plus lente, pas moins bruyants, rondes qui laissent des moments de dos, conseil à l'écran dans la ruelle.
   - Un test garantit désormais un passage du départ au coffre sans être vu, à une seconde près, une fois le premier garde assommé (`sim/stealth.testing.ts`) : 99 secondes. Le relancer à chaque ronde changée.
+  - Deuxième essai le 1er janvier 2027 : le premier garde restait trop dur à approcher. On l'assomme maintenant jusqu'à 3,5 m (1,5 m avant), d'un bond de 0,28 s que personne n'entend, et pendant lequel il ne se retourne pas (`leap`, `bound`, `stepLunge` dans `sim/stealth.ts`). Le bond s'arrête contre un mur ou une grille.
 - [ ] 4. Les caméras. Codées le 31 décembre 2026, à essayer.
   - Trois : dans la cour (sur le détour seulement), au bas de l'escalier de l'hôtel, et au-dessus du coffre. Aucune dans la première ruelle.
   - `sim/watchers.ts` (balayage, jauge, rouge, aveuglement), `render/lens-view.ts` (tête, voyant, faisceau). Le faisceau s'arrête sur ce qu'il touche : ce qui est éclairé est ce qu'elle voit.

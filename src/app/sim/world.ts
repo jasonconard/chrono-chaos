@@ -192,6 +192,7 @@ import {
   HUSH,
   pierce,
   resetStealth,
+  stepLunge,
 } from "./stealth";
 import { sightIn } from "./storm";
 import { hitLenses, stepLenses } from "./watchers";
@@ -1028,7 +1029,10 @@ function act(
       // (les talismans n'arrêtent que les yōkai)
       world.nav.spirit = fighter.feral;
       const guard = guardOf(world, fighter);
-      if (guard) {
+      const lunge = world.stealth?.lunge;
+      if (guard && guard === lunge?.guard) {
+        // (on lui saute dessus : trop tard pour se retourner)
+      } else if (guard) {
         const busy = busyBut(world, guard);
         driveGuard(guard, { ...around, busy }, dt, order);
       } else {
@@ -1047,12 +1051,14 @@ function act(
       order.yaw += Math.sin(fighter.since * 7 + fighter.id) * 2.4 * dt;
     }
   }
-  // (avant une manche, on regarde autour de soi, c'est tout)
-  const wish = hushed(world)
-    ? { ...command(), yaw: input?.yaw ?? body.yaw, pitch: input?.pitch ?? 0 }
-    : input && free
-      ? input
-      : order;
+  // (avant une manche, ou pendant un bond, on regarde autour de soi, c'est tout)
+  const bound = fighter === world.me && !!world.stealth?.lunge;
+  const wish =
+    hushed(world) || bound
+      ? { ...command(), yaw: input?.yaw ?? body.yaw, pitch: input?.pitch ?? 0 }
+      : input && free
+        ? input
+        : order;
   // (trop grand pour s'abriter)
   wish.cover &&= !fighter.giant;
   let seat = manning(world, fighter) ? world.turret : null;
@@ -1079,6 +1085,9 @@ function act(
     block(world.wards.spots, body);
   }
   pen(world.trap, body);
+  if (bound) {
+    stepLunge(world, dt, emit);
+  }
   if (seat || screen) {
     sit(seat ?? screen!.spot, body);
   }

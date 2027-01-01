@@ -170,6 +170,7 @@ describe("KeyboardMouseSource", () => {
     key("keydown", "KeyX");
     key("keyup", "KeyX");
     expect(read().moveY).toBe(0.5);
+    expect(source.walking).toBe(true);
     key("keydown", "KeyX");
     // (la touche tenue se répète : elle ne compte qu'une fois)
     key("keydown", "KeyX", true);

@@ -1,5 +1,10 @@
 import { ARMS } from "./armory";
 import { owned } from "./arsenal";
+import { BODY, moveBody } from "./collide";
+import { block } from "./doors";
+import { STEP } from "./fixed-loop";
+import { holdBack } from "./glass";
+import type { Player } from "./player";
 import { castRay } from "./ray";
 import type { Block, Room, Spot } from "./room";
 import { type Fighter, revive } from "./fighter";
@@ -29,6 +34,8 @@ export const STEALTH = {
   ...{ nap: 45, shaken: 5 },
   /** On l'assomme d'aussi près (m), dans son dos, et en le regardant (rad) */
   ...{ reach: 1.5, back: 1.4, face: 0.9 },
+  /** De plus loin (m), on bondit sur lui (s), et l'on s'arrête à cette distance (m) */
+  ...{ leap: 3.5, bound: 0.28, apart: 0.9 },
   /** Ce qu'on ramasse, et ce qu'on porte au plus */
   ...{ grab: 1, cans: 2 },
   /** Un garde frappe aussi fort qu'un joueur, le double d'un bot : l'alerte tue */
@@ -113,6 +120,8 @@ export interface Stealth {
   stage: number;
   /** Ce qui a intrigué le dernier garde */
   why: "heard" | "seen" | "door" | "woke";
+  /** Le bond en cours, et ce qu'il en reste (s) */
+  lunge: { readonly guard: Guard; left: number } | null;
 }
 
 export type StealthEvent =
@@ -190,7 +199,7 @@ export function createStealth(
   });
   return {
     ...{ plan, cans, lenses: (plan.lenses ?? []).map(createLens) },
-    ...{ run: fresh(), alarm: false, stage: 0, why: "heard" },
+    ...{ run: fresh(), alarm: false, stage: 0, why: "heard", lunge: null },
   };
 }
 
@@ -205,6 +214,7 @@ export function resetStealth({ stealth, me }: World): void {
   stealth.cans.forEach((can) => (can.taken = false));
   stealth.lenses.forEach(resetLens);
   stealth.alarm = false;
+  stealth.lunge = null;
   stealth.stage = 0;
   me.weapon.spare = 0;
 }
@@ -243,37 +253,110 @@ export function titleOf(
         : null;
 }
 
+/** Il avance d'un trait vers ce garde, sans traverser ce qui arrête un corps */
+function rush(
+  { room, panes, doors }: World,
+  body: Player,
+  { fighter }: Guard,
+  time: number,
+  dt: number,
+): void {
+  const [dx, dz] = [fighter.body.x - body.x, fighter.body.z - body.z];
+  const gap = Math.hypot(dx, dz);
+  const pace = Math.max(0, gap - STEALTH.apart) / Math.max(time, dt);
+  // (retenu par un mur, il ne rattrape pas son retard : il le traverserait)
+  const speed = Math.min(pace, STEALTH.leap / STEALTH.bound) / gap;
+  Object.assign(body, { vx: dx * speed, vz: dz * speed });
+  moveBody(body, room.blocks, dt);
+  holdBack(panes, body);
+  block(doors, body);
+  // (à l'arrêt, ses pas ne s'entendent pas)
+  body.vx = body.vz = 0;
+}
+
+/** D'un bond, arriverait-il jusqu'à lui ? */
+function reachable(world: World, guard: Guard): boolean {
+  const ghost = { ...world.me.body };
+  const { body } = guard.fighter;
+  for (let left: number = STEALTH.bound; left > 1e-6; left -= STEP) {
+    rush(world, ghost, guard, left, STEP);
+  }
+  return (
+    Math.hypot(body.x - ghost.x, body.z - ghost.z) < STEALTH.apart + 0.2 &&
+    Math.abs(body.y - ghost.y) < BODY.stride
+  );
+}
+
 /** Le garde qu'on peut assommer d'ici ; nul : aucun */
-export function preyOf({ stealth, watch, me }: World): Guard | null {
-  if (!stealth || !watch || !me.alive) {
+export function preyOf(world: World): Guard | null {
+  const { stealth, watch, me } = world;
+  if (!stealth || !watch || !me.alive || stealth.lunge) {
     return null;
   }
   const { body } = me;
-  const ready = watch.guards.find(({ fighter, mood, radio }) => {
+  const ready = watch.guards.find((guard) => {
+    const { fighter, mood, radio } = guard;
     const { x, y, z, yaw } = fighter.body;
     const [dx, dz] = [body.x - x, body.z - z];
     // (vers lui, puis de son regard à moi)
     const to = Math.atan2(dx, dz);
     const from = Math.atan2(-dx, -dz);
+    const gap = Math.hypot(dx, dz);
     return (
       fighter.alive &&
       // (il se bat : trop tard)
       !(mood === "alert" && radio <= 0) &&
-      Math.hypot(dx, dz) <= STEALTH.reach &&
+      gap <= STEALTH.leap &&
       Math.abs(y - body.y) < STEALTH.floor / 2 &&
       Math.abs(wrap(to - body.yaw)) < STEALTH.face &&
-      Math.abs(wrap(from - yaw)) > Math.PI - STEALTH.back
+      Math.abs(wrap(from - yaw)) > Math.PI - STEALTH.back &&
+      (gap <= STEALTH.reach || reachable(world, guard))
     );
   });
   return ready ?? null;
 }
 
-/** Il assomme celui qu'il a devant lui ; faux s'il n'y a personne */
+/** Il assomme celui qu'il a devant lui, ou bondit dessus ; faux s'il n'y a personne */
 export function knock(world: World, by: Fighter, emit: Emit): boolean {
   const guard = by === world.me ? preyOf(world) : null;
   if (!guard) {
     return false;
   }
+  const { body } = guard.fighter;
+  if (Math.hypot(body.x - by.body.x, body.z - by.body.z) > STEALTH.reach) {
+    world.stealth!.lunge = { guard, left: STEALTH.bound };
+  } else {
+    fell(world, guard, by, emit);
+  }
+  return true;
+}
+
+/** Il bondit : d'ici là, il ne fait rien d'autre, et le coup part à l'arrivée */
+export function stepLunge(world: World, dt: number, emit: Emit): void {
+  const { stealth, me } = world;
+  const lunge = stealth?.lunge;
+  if (!lunge) {
+    return;
+  }
+  const { guard } = lunge;
+  const { body } = guard.fighter;
+  if (!me.alive || !guard.fighter.alive) {
+    stealth.lunge = null;
+    return;
+  }
+  rush(world, me.body, guard, lunge.left, dt);
+  lunge.left -= dt;
+  if (lunge.left > 1e-6) {
+    return;
+  }
+  stealth.lunge = null;
+  if (Math.hypot(body.x - me.body.x, body.z - me.body.z) <= STEALTH.reach) {
+    fell(world, guard, me, emit);
+  }
+}
+
+/** Il s'effondre, et dort */
+function fell(world: World, guard: Guard, by: Fighter, emit: Emit): void {
   const { fighter } = guard;
   const { run } = world.stealth!;
   guard.nap = STEALTH.nap;
@@ -287,7 +370,6 @@ export function knock(world: World, by: Fighter, emit: Emit): boolean {
   run.knocks++;
   run.slept.add(fighter.id);
   emit({ type: "knock", who: fighter, by });
-  return true;
 }
 
 /** Ce que fait une balle étouffée à ce garde ; nul : rien de spécial */

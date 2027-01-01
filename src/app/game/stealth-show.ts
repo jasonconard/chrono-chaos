@@ -32,6 +32,7 @@ const REST = 0.5;
 /** Ce qu'on entend des gardes : leurs doutes, leurs appels, et ceux qui s'endorment */
 export class StealthShow {
   private rest = 0;
+  private bound = false;
 
   constructor(
     private readonly world: World,
@@ -40,6 +41,11 @@ export class StealthShow {
 
   update(dt: number): void {
     this.rest = Math.max(0, this.rest - dt);
+    const bound = !!this.world.stealth?.lunge;
+    if (bound && !this.bound) {
+      this.senses.play("whoosh", 0.6);
+    }
+    this.bound = bound;
   }
 
   on(event: WorldEvent): void {

@@ -33,7 +33,7 @@ const WHY = {
   woke: "Un garde vient de se réveiller",
 } as const;
 
-const LESSON = "Baissez-vous, venez dans son dos, assommez-le";
+const LESSON = "Approchez-le par derrière, puis bondissez pour l’assommer";
 
 const several = (n: number, one: string, many: string) =>
   `${COUNT[n] ?? n} garde${n > 1 ? `s ${many}` : ` ${one}`}`;

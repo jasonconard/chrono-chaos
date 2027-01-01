@@ -208,10 +208,57 @@ describe("assommer", () => {
     const { world, put } = stage();
     put(-7, 0, Math.PI / 2);
     expect(preyOf(world)).toBeNull();
-    put(-9.6, 0, -Math.PI / 2);
+    put(-8 - STEALTH.leap - 0.1, 0, -Math.PI / 2);
     expect(preyOf(world)).toBeNull();
     put(-8.9, 0, Math.PI / 2);
     expect(preyOf(world)).toBeNull();
+  });
+
+  it("se fait aussi de plus loin, d'un bond que personne n'entend", () => {
+    const { world, put, run, first, kinds } = stage();
+    put(-8 - STEALTH.leap + 0.1, 0, -Math.PI / 2);
+    expect(preyOf(world)).toBe(first);
+    run(DT, { use: true });
+    expect(first.fighter.alive).toBe(true);
+    // (pendant le bond, il ne se retourne pas, et le joueur ne fait rien d'autre)
+    run(STEALTH.bound / 2, { moveY: -1, fire: true });
+    expect(world.watch!.loud).toBe(0);
+    expect(first.fighter.body.yaw).toBeCloseTo(-Math.PI / 2);
+    run(STEALTH.bound);
+    expect(first.fighter.asleep).toBe(true);
+    expect(kinds().filter((kind) => kind === "knock")).toHaveLength(1);
+    expect(kinds()).not.toContain("shot");
+    const gap = first.fighter.body.x - world.me.body.x;
+    expect(gap).toBeGreaterThan(0.7);
+    expect(gap).toBeLessThan(STEALTH.reach);
+    expect(world.stealth!.run.doubts).toBe(0);
+    expect(world.stealth!.lunge).toBeNull();
+  });
+
+  it("ne bondit pas à travers une grille", () => {
+    const { world, put, run, first } = stage({
+      shuts: [{ kind: "grille", from: [-9.5, -6.5], to: [-9.5, 6.5], y: 0 }],
+    });
+    put(-11, 0, -Math.PI / 2);
+    expect(preyOf(world)).toBeNull();
+    run(1, { use: true });
+    expect(first.fighter.alive).toBe(true);
+  });
+
+  it("oublie son bond s'il recommence, ou s'il tombe", () => {
+    const { world, put, run, first } = stage();
+    const far = () => put(-8 - STEALTH.leap + 0.1, 0, -Math.PI / 2);
+    far();
+    run(DT, { use: true });
+    expect(world.stealth!.lunge).not.toBeNull();
+    restart(world);
+    expect(world.stealth!.lunge).toBeNull();
+    far();
+    run(DT, { use: true });
+    world.me.alive = false;
+    run(STEALTH.bound * 2);
+    expect(first.fighter.alive).toBe(true);
+    expect(world.stealth!.lunge).toBeNull();
   });
 
   it("le fait dormir 45 s, puis il se relève sur place, méfiant", () => {

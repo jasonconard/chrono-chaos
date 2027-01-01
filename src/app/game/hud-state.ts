@@ -78,6 +78,8 @@ export interface HudState {
   readonly device: Device;
   /** Souris capturée par le jeu */
   readonly locked: boolean;
+  /** Au clavier, il va au pas au lieu de courir */
+  readonly walks: boolean;
   readonly firing: boolean;
   readonly weapon: WeaponDef["id"];
   /** L'arme suivante ; nulle s'il n'en porte qu'une */

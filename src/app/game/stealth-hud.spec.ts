@@ -26,7 +26,7 @@ describe("l'infiltration à l'écran", () => {
 
   it("donne un conseil dans la première ruelle, tant qu'on n'a assommé personne", () => {
     const world = play();
-    expect(stealthHud(world)!.news).toContain("dans son dos");
+    expect(stealthHud(world)!.news).toContain("par derrière");
     world.stealth!.run.knocks = 1;
     expect(stealthHud(world)!.news).toBeNull();
     Object.assign(world.stealth!, {

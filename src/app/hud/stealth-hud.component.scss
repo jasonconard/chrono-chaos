@@ -141,6 +141,39 @@
   background: #a81d14e6;
 }
 
+.keys {
+  position: absolute;
+  bottom: var(--safe-y);
+  left: var(--safe-x);
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+
+  p {
+    padding: 5px 12px 5px 6px;
+    border: 1.5px solid var(--line);
+    background: #04101cb8;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  b {
+    display: inline-block;
+    min-width: 1.5em;
+    margin-right: 4px;
+    color: var(--accent);
+    text-align: center;
+  }
+
+  .on {
+    border-color: #ffd42a;
+
+    b {
+      color: #ffd42a;
+    }
+  }
+}
+
 .frame {
   position: absolute;
   inset: 0;

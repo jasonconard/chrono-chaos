@@ -84,6 +84,11 @@ export class KeyboardMouseSource implements Source {
     );
   }
 
+  /** Au pas, jusqu'au prochain appui */
+  get walking(): boolean {
+    return this.walks;
+  }
+
   get locked(): boolean {
     return document.pointerLockElement === this.surface;
   }

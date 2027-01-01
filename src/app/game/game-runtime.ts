@@ -1035,6 +1035,7 @@ export class GameRuntime {
       online: this.net?.state ?? null,
       device: this.controls.device,
       locked: this.mouse.locked,
+      walks: this.mouse.walking,
       firing: this.firing && !pull,
       weapon: id,
       other: me.sick || seat ? null : (nextWeapon(me)?.def.id ?? null),
