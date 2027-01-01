@@ -4,10 +4,11 @@ import { StepsShow } from "./steps-show";
 
 type Heard = [tread: string, volume: number, pan: number, rate?: number];
 
-function start() {
-  const world = createWorld(ARENAS.karaoke, { bots: ["rosa"] });
+function start(other: "rosa" | "kenji" = "rosa") {
+  const world = createWorld(ARENAS.karaoke, { bots: [other] });
   const heard: Heard[] = [];
-  const sounds = { tread: (...all: Heard) => void heard.push(all) };
+  const keys = vi.fn();
+  const sounds = { tread: (...all: Heard) => void heard.push(all), keys };
   const show = new StepsShow(world, sounds, false);
   /** Fait courir quelqu'un le long de l'avenue, à cette distance du joueur */
   const run = (at: number, z: number) => {
@@ -19,10 +20,22 @@ function start() {
     }
     return heard.splice(0);
   };
-  return { world, run };
+  return { world, run, keys };
 }
 
 describe("les pas entendus", () => {
+  it("fait tinter les clés d'un garde un pas sur deux, et de personne d'autre", () => {
+    const guard = start("kenji");
+    Object.assign(guard.world.me.body, { x: 5, y: -0.12, z: 2 });
+    const steps = guard.run(1, 0).length + guard.run(1, 0).length;
+    expect(steps).toBeGreaterThan(1);
+    expect(guard.keys).toHaveBeenCalledTimes(Math.floor(steps / 2));
+    expect(guard.keys.mock.calls[0]![0]).toBe("kenji");
+    const other = start();
+    other.run(1, 0);
+    expect(other.keys).not.toHaveBeenCalled();
+  });
+
   it("joue les siens au milieu, à peine, sur la rue mouillée", () => {
     const { run } = start();
     const mine = run(0, -2);
@@ -56,7 +69,7 @@ describe("les pas entendus", () => {
     const bots = ["rosa", "hana", "reiko", "barnabe", "girolle"] as const;
     const world = createWorld(ARENAS.karaoke, { bots });
     let heard = 0;
-    const sounds = { tread: () => void heard++ };
+    const sounds = { tread: () => void heard++, keys: vi.fn() };
     const show = new StepsShow(world, sounds, false);
     world.fighters.forEach(({ body }, i) =>
       Object.assign(body, { x: i * 0.4, y: -0.12, z: 0, grounded: true }),

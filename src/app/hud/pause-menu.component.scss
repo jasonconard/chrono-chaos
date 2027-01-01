@@ -149,6 +149,14 @@ dd {
   }
 }
 
+// (un téléphone couché : tous les boutons d'abord, l'aide se fait défiler)
+@media (max-height: 430px) {
+  .menu {
+    gap: 8px;
+    align-self: start;
+  }
+}
+
 .aim {
   display: flex;
   align-items: center;

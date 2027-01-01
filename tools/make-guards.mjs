@@ -2,14 +2,17 @@
  * Fabrique les voix des gardes de l'infiltration, leur talkie-walkie et leurs clés, sans
  * enregistrement ni service en ligne : une glotte régulière, un souffle, une bouche faite
  * de quatre résonances, et un haut-parleur étroit pour la radio.
- * Écrit design/sounds/gardes/<qui>-<quoi>.mp3.   node tools/make-guards.mjs [qui]
+ * Écrit design/sounds/gardes/<qui>-<quoi>.mp3, puis ceux qu'on a gardés bout à bout dans
+ * src/assets/sounds/guards.mp3, et leur place dans src/app/audio/guards-bank.ts.
+ *   node tools/make-guards.mjs      (il faut ffmpeg)
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const RATE = 44100;
-const dir = fileURLToPath(new URL("../design/sounds/gardes/", import.meta.url));
+const root = fileURLToPath(new URL("..", import.meta.url));
+const dir = `${root}design/sounds/gardes/`;
 
 /** Chaque son de bouche : ses quatre résonances (Hz), et la force de chacune */
 const MOUTH = {
@@ -587,48 +590,103 @@ function keys(seed, count, low) {
   return leveled(out);
 }
 
-function write(name, samples) {
-  // (même force à l'oreille d'un son à l'autre)
+/** À la même force d'un son à l'autre, et sans claquement aux bouts */
+function even(samples) {
   const loud = Math.sqrt(
     samples.reduce((sum, x) => sum + x * x, 0) / samples.length,
   );
   const peak = samples.reduce((most, x) => Math.max(most, Math.abs(x)), 0);
   const k = Math.min(0.2 / loud, 0.86 / peak);
+  return samples.map(
+    (x, i) => x * k * Math.min(1, i / 90, (samples.length - 1 - i) / 400),
+  );
+}
+
+function write(file, samples) {
   const bytes = Buffer.alloc(samples.length * 2);
-  samples.forEach((x, i) => {
-    const edge = Math.min(1, i / 90, (samples.length - 1 - i) / 400);
-    bytes.writeInt16LE(Math.round(x * k * edge * 32767), i * 2);
-  });
+  samples.forEach((x, i) => bytes.writeInt16LE(Math.round(x * 32767), i * 2));
   const { status, stderr } = spawnSync(
     "ffmpeg",
     [
       ...["-v", "error", "-y", "-f", "s16le", "-ar", `${RATE}`, "-ac", "1"],
       ...["-i", "-", "-af", "highpass=f=70,lowpass=f=7000"],
-      ...["-b:a", "96k", `${dir}${name}.mp3`],
+      ...["-b:a", "96k", file],
     ],
     { input: bytes },
   );
   if (status !== 0) {
-    throw new Error(`${name} : ${stderr}`);
+    throw new Error(`${file} : ${stderr}`);
   }
 }
 
+/** Ceux que l'utilisateur a gardés à l'oreille, le 1er janvier 2027 */
+const KEPT = {
+  kenji: { doubt: "doute-2", seek: "cherche-2", spotted: "vu-1" },
+  mika: { doubt: "doute-1", seek: "cherche-2", spotted: "vu-1" },
+  ronfle: { doubt: "doute-2", seek: "cherche-2", spotted: "vu-1" },
+};
+const ALL = {
+  ...{ relief: "rien", radio: "radio", snore: "dort", wake: "reveil" },
+  ...{ round: "ronde", keys1: "cles-1", keys2: "cles-2", keys3: "cles-3" },
+};
+/** Entre deux sons de la banque (s) */
+const GAP = 0.08;
+
 mkdirSync(dir, { recursive: true });
-const only = process.argv[2];
+const places = {};
+const bank = [];
+let at = 0;
 Object.entries(WHO).forEach(([who, voice], n) => {
-  if (only && only !== who) {
-    return;
-  }
-  Object.entries(LINES[who]).forEach(([what, line], i) =>
-    write(`${who}-${what}`, roomy(sing(voice, line, n * 40 + i))),
-  );
-  write(`${who}-radio`, radio(sing(voice, CHAT[who], n * 40 + 20), n + 3));
+  const made = {};
+  Object.entries(LINES[who]).forEach(([what, line], i) => {
+    made[what] = roomy(sing(voice, line, n * 40 + i));
+  });
+  made.radio = radio(sing(voice, CHAT[who], n * 40 + 20), n + 3);
+  const [count, low] = { kenji: [3, 2300], mika: [2, 2700], ronfle: [7, 1750] }[
+    who
+  ];
   for (let i = 0; i < 3; i++) {
-    const [count, low] = {
-      kenji: [3, 2300],
-      mika: [2, 2700],
-      ronfle: [7, 1750],
-    }[who];
-    write(`${who}-cles-${i + 1}`, keys(n * 40 + 30 + i, count, low));
+    made[`cles-${i + 1}`] = keys(n * 40 + 30 + i, count, low);
   }
+  for (const what of Object.keys(made)) {
+    made[what] = even(made[what]);
+    write(`${dir}${who}-${what}.mp3`, made[what]);
+  }
+  places[who] = Object.entries({ ...KEPT[who], ...ALL }).map(([name, what]) => {
+    const clip = made[what];
+    const place = `${name}: [${at.toFixed(4)}, ${(clip.length / RATE).toFixed(4)}]`;
+    bank.push(clip, new Float32Array(Math.round(GAP * RATE)));
+    at += clip.length / RATE + Math.round(GAP * RATE) / RATE;
+    return place;
+  });
 });
+const whole = new Float32Array(bank.reduce((sum, a) => sum + a.length, 0));
+let filled = 0;
+for (const part of bank) {
+  whole.set(part, filled);
+  filled += part.length;
+}
+write(`${root}src/assets/sounds/guards.mp3`, whole);
+const lines = Object.entries(places).map(
+  ([who, all]) => `  ${who}: {\n    ${all.join(",\n    ")},\n  },`,
+);
+writeFileSync(
+  `${root}src/app/audio/guards-bank.ts`,
+  `import type { WATCHMEN } from "../sim/cast";
+import type { Clip } from "./bank";
+
+export type Watchman = (typeof WATCHMEN)[number];
+/** Ce que dit un garde */
+export type GuardLine =
+  | ("doubt" | "seek" | "spotted" | "relief")
+  | ("radio" | "snore" | "wake" | "round");
+type Keys = "keys1" | "keys2" | "keys3";
+
+/** Fabriqué par tools/make-guards.mjs : la place de chaque son dans guards.mp3 (début et durée, s) */
+export const GUARD_CLIPS: Readonly<
+  Record<Watchman, Readonly<Record<GuardLine | Keys, Clip>>>
+> = {
+${lines.join("\n")}
+};
+`,
+);

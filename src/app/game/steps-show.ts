@@ -2,7 +2,7 @@ import { Footsteps, type Walker } from "../audio/footsteps";
 import { heardFrom } from "../audio/heard";
 import type { Sounds } from "../audio/sounds";
 import { treadAt } from "../audio/treads";
-import { CAST } from "../sim/cast";
+import { CAST, isWatchman } from "../sim/cast";
 import type { Fighter } from "../sim/fighter";
 import type { World } from "../sim/world";
 
@@ -28,12 +28,14 @@ export class StepsShow {
     ...{ x: 0, y: 0, z: 0, grounded: true, still: false },
   };
 
+  /** Les gardes dont le prochain pas fait sauter les clés */
+  private readonly hips = new Set<number>();
   private rest = 0;
   private last = 0;
 
   constructor(
     private readonly world: World,
-    private readonly sounds: Pick<Sounds, "tread">,
+    private readonly sounds: Pick<Sounds, "tread" | "keys">,
     private readonly rain: boolean,
   ) {}
 
@@ -74,6 +76,12 @@ export class StepsShow {
         }
         const size = giant ? 1.6 : (CAST[cast].size ?? 1);
         this.sounds.tread(tread, loud, mine ? 0 : pan, 1 / Math.sqrt(size));
+        // (un pied sur deux : ses clés sont d'un côté)
+        if (isWatchman(cast) && this.hips.delete(id)) {
+          this.sounds.keys(cast, loud, pan);
+        } else if (isWatchman(cast)) {
+          this.hips.add(id);
+        }
       }
     }
   }

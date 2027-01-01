@@ -5,6 +5,7 @@ import type { Zone } from "../sim/zones";
 import type { Block } from "../sim/room";
 import { Ambience } from "./ambience-player";
 import type { Scenery } from "./ambience";
+import { GUARD_CLIPS, type GuardLine, type Watchman } from "./guards-bank";
 import { STEPS, type Tread } from "./steps-bank";
 import { SCENERY } from "./scenery";
 import { CryPace } from "./cry-pace";
@@ -134,6 +135,13 @@ const GROAN: Readonly<Record<GroanKind, number>> = {
   ...{ sanglot: 0.65, masque: 0.7, chute: 0.75 },
 };
 
+/** Force de chaque parole de garde : on en entend venir un avant de le voir */
+const GUARD: Readonly<Record<GuardLine, number>> = {
+  ...{ doubt: 0.8, seek: 0.8, spotted: 0.9, relief: 0.65, radio: 0.85 },
+  ...{ snore: 0.6, wake: 0.75, round: 0.5 },
+};
+const KEYS = 0.3;
+
 export type SoundName = Simple | Made | `gag-${Zone}` | `fall-${Zone}`;
 
 /** Trois pas dans l'eau : leur hauteur, et le retard des gouttes (s) */
@@ -190,6 +198,9 @@ export class Sounds {
   /** Les pas (steps-bank.ts), et la prise du dernier : jamais deux fois la même de suite */
   private soles: AudioBuffer | null = null;
   private lastSole = 0;
+  /** Les voix de la sécurité, dans l'infiltration seulement */
+  private duty: AudioBuffer | null = null;
+  private lastKeys = -1;
   /** Le dernier cri de chacun, par numéro de combattant */
   private readonly shouts = new Map<number, Shout>();
   private readonly pace = new CryPace();
@@ -377,6 +388,43 @@ export class Sounds {
     this.shouts.set(who, { index: -1, source });
   }
 
+  /** L'infiltration commence : va chercher les voix des gardes */
+  enlist(): void {
+    if (!this.duty) {
+      this.read("guards.mp3")
+        .then((duty) => (this.duty = duty))
+        .catch((error: unknown) => console.warn(error));
+    }
+  }
+
+  /** Un garde parle ; il coupe ce qu'il disait. Nul : il se tait */
+  guard(
+    who: number,
+    cast: Watchman,
+    line: GuardLine | null,
+    volume = 1,
+    pan = 0,
+  ): void {
+    this.shouts.get(who)?.source?.stop();
+    this.shouts.delete(who);
+    if (line && this.duty && this.route(volume, pan, this.cries)) {
+      const clip = GUARD_CLIPS[cast][line];
+      const source = this.clip(clip, GUARD[line], 0, 1, this.duty);
+      this.shouts.set(who, { index: -1, source });
+    }
+  }
+
+  /** Ses clés sautent à sa ceinture */
+  keys(cast: Watchman, volume: number, pan: number): void {
+    if (this.duty && this.route(volume, pan)) {
+      const { keys1, keys2, keys3 } = GUARD_CLIPS[cast];
+      const takes = [keys1, keys2, keys3];
+      this.lastKeys = other(takes.length, this.lastKeys, Math.random);
+      const rate = 0.95 + Math.random() * 0.1;
+      this.clip(takes[this.lastKeys]!, KEYS, 0, rate, this.duty);
+    }
+  }
+
   /** Les ongles de Veuve Filandre ; ils ne coupent pas sa voix */
   nails(volume: number, pan: number): void {
     if (this.route(volume, pan)) {
@@ -427,17 +475,18 @@ export class Sounds {
     return { notes, gain, side, level: 0, pan: 0 };
   }
 
+  private async read(name: string): Promise<AudioBuffer> {
+    const answer = await fetch(`assets/sounds/${name}`);
+    if (!answer.ok) {
+      throw new Error(`${name} : ${answer.status}`);
+    }
+    return this.context.decodeAudioData(await answer.arrayBuffer());
+  }
+
   private async load(): Promise<void> {
-    const read = async (name: string): Promise<AudioBuffer> => {
-      const answer = await fetch(`assets/sounds/${name}`);
-      if (!answer.ok) {
-        throw new Error(`${name} : ${answer.status}`);
-      }
-      return this.context.decodeAudioData(await answer.arrayBuffer());
-    };
     [this.bank, this.soles] = await Promise.all([
-      read("bank.mp3"),
-      read("steps.mp3"),
+      this.read("bank.mp3"),
+      this.read("steps.mp3"),
     ]);
   }
 
@@ -459,8 +508,9 @@ export class Sounds {
     volume: number,
     delay = 0,
     rate = 1,
+    bank = this.bank,
   ): AudioBufferSourceNode | null {
-    const { bank, context } = this;
+    const { context } = this;
     if (!bank) {
       return null;
     }

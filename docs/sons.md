@@ -31,6 +31,7 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | Sons | Origine | Licence |
 | --- | --- | --- |
 | Cris, tir de revolver, claquement final du rechargement, coup sur la tête (`design/sounds/*.mp3`) | ElevenLabs, textes dans `tools/make-sounds.mjs` | Selon l'offre au moment de la création : **avec l'offre gratuite, pas d'usage commercial**, même en s'abonnant ensuite, et ElevenLabs à créditer |
+| Voix, radio et clés des gardes (`design/sounds/gardes/`) | Synthèse, `tools/make-guards.mjs` | Libre : tout est calculé ici |
 | Voix des morts-vivants (`design/sounds/morts/`) | Synthèse, `tools/make-groans.mjs` | Libre : tout est calculé ici |
 | Musiques des menus et des cartes (`design/music/`) | Composée et calculée par `tools/make-music.mjs` | À nous |
 | Ambiance des cartes (`design/sounds/air/`), sauf les sons enregistrés listés ici | Calculée par `tools/make-ambience.mjs` | À nous |

@@ -130,6 +130,11 @@ const HELP: Readonly<Record<Device, { title: string; lines: Lines }>> = {
           >
             <app-icon name="play" />Reprendre
           </button>
+          @if (trial() || quest()) {
+            <button class="button" type="button" (click)="again.emit()">
+              <app-icon name="reset" />Rejouer
+            </button>
+          }
           <button class="button" type="button" (click)="tuning.set(true)">
             <app-icon name="sliders" />Réglages
           </button>
@@ -252,6 +257,8 @@ export class PauseMenuComponent {
   readonly settings = input.required<Settings>();
   readonly changed = output<Settings>();
   readonly resumed = output<void>();
+  /** Un défi, repris du début sans attendre la fin */
+  readonly again = output<void>();
   /** Le morceau suivant (1) ou précédent (-1) */
   readonly tuned = output<1 | -1>();
   readonly crowded = output<void>();

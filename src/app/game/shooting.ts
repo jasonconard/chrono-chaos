@@ -80,7 +80,7 @@ import type { ColossusEvent } from "../sim/colossus";
 import type { HeistEvent } from "../sim/heist";
 import type { Dart } from "../sim/arrows";
 import { allied, isOut, livesLeft } from "../sim/score";
-import { breedOf, yokaiOf } from "../sim/cast";
+import { breedOf, isWatchman, yokaiOf } from "../sim/cast";
 import { eyeOf } from "../sim/player";
 import type { Mode } from "../sim/stance";
 import { boostOf } from "../sim/boosts";
@@ -457,10 +457,19 @@ export class Shooting {
     if (this.stealth) {
       stage.scene.add(this.stealth.root);
     }
+    if (world.stealth) {
+      this.sounds.enlist();
+    }
     this.guards =
       world.stealth &&
       new StealthShow(world, {
         from: (who, name, loud, reach) => this.from(who, name, loud, reach),
+        say: (who, line, loud, reach) => {
+          if (isWatchman(who.cast)) {
+            const { volume, pan } = this.heard(who.body, reach);
+            this.sounds.guard(who.id, who.cast, line, loud * volume, pan);
+          }
+        },
         lens: (at, name, loud) =>
           this.at(world.stealth!.lenses[at]!.spot, name, loud, 25),
         play: (name, loud) => this.sounds.play(name, loud),

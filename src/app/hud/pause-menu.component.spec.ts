@@ -2,6 +2,7 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import type { HudState } from "../game/hud-state";
 import { DEFAULTS, Settings } from "../game/settings";
+import { TRIALS } from "../game/trials";
 import type { MapId } from "../sim/maps";
 import { PauseMenuComponent } from "./pause-menu.component";
 
@@ -48,6 +49,30 @@ describe("la pause", () => {
     };
     return { page, press, escape, changes, resumed: () => resumed };
   };
+
+  it("propose de rejouer un défi, et seulement un défi", async () => {
+    const fixture = TestBed.createComponent(PauseMenuComponent);
+    const { componentRef, componentInstance } = fixture;
+    const hud = { device: "touch", mode: "solo", goal: 10, score: 3, left: 9 };
+    componentRef.setInput("hud", hud);
+    componentRef.setInput("settings", DEFAULTS);
+    let again = 0;
+    componentInstance.again.subscribe(() => again++);
+    const page = fixture.nativeElement as HTMLElement;
+    const button = async () => {
+      await fixture.whenStable();
+      return [...page.querySelectorAll("button")].find((one) =>
+        one.textContent?.includes("Rejouer"),
+      );
+    };
+    expect(await button()).toBeUndefined();
+    componentRef.setInput("quest", true);
+    expect(await button()).toBeDefined();
+    componentRef.setInput("quest", false);
+    componentRef.setInput("trial", TRIALS[0]);
+    (await button())!.click();
+    expect(again).toBe(1);
+  });
 
   it("dit la musique de la partie, et en change", async () => {
     const fixture = TestBed.createComponent(PauseMenuComponent);

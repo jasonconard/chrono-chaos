@@ -132,6 +132,8 @@ export const WATCHMEN = [
   ...(["kenji", "mika", "ronfle"] as const),
 ] as const satisfies readonly CastId[];
 const onDuty: ReadonlySet<string> = new Set(WATCHMEN);
+export const isWatchman = (id: CastId): id is (typeof WATCHMEN)[number] =>
+  onDuty.has(id);
 
 /** Tous ceux qu'on peut choisir */
 export const CASTS: readonly CastId[] = (Object.keys(CAST) as CastId[]).filter(

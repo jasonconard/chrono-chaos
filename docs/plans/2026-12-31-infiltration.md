@@ -139,12 +139,12 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
   - Un étage compte comme un long détour quand elle choisit le garde le plus proche. Le garde qu'elle envoie n'est pas compté en plus.
   - Le test de passage tient compte des caméras : 128 secondes sans être vu, à une seconde près, au lieu de 99.
 - [ ] 4 bis. Le pistolet silencieux et les casques. Codés le 1er janvier 2027, à essayer. `HUSH` et `pierce` dans `sim/stealth.ts`, `render/headgear-view.ts`.
-- [ ] 5. L'équipe de sécurité, casques compris : Kenji Fait-Sa-Ronde, Mika Halte-Là et le Chef Ronflemard. Images validées et modèles en jeu le 1er janvier 2027 ; restent leurs sons.
+- [x] 5. L'équipe de sécurité, casques compris : Kenji Fait-Sa-Ronde, Mika Halte-Là et le Chef Ronflemard. Images validées et modèles et sons en jeu le 1er janvier 2027.
   - Chacun à son poste (`lineup` dans `game/trials.ts`, dans l'ordre des rondes) : Kenji et Mika en alternance, Kenji casqué aux bains, le chef casqué au coffre.
   - Ils sont dans `CAST`, mais pas dans `CASTS` : ni au choix, ni tirés au sort (`WATCHMEN`, `sim/cast.ts`). Les rendre jouables se décide à l'étape 6.
   - Les corps sont exportés tête nue (`TETE=nue build.py`, puis `troupe.sh exporte`). Casquette et casques sont à part (`design/roster/coiffes.py`, `props/coiffes.glb`), posés sur la tête par le jeu : un casque touché tombe et reste par terre.
   - Bandes et lampes brillent un peu dans le noir (`luire`, `design/roster/vigiles.py`).
-  - Leurs sons sont fabriqués (`tools/make-guards.mjs`, `design/sounds/gardes/`) et attendent un choix à l'oreille avant d'entrer dans le jeu : doutes, recherche, « Hé ! », soupir, radio, ronflement, réveil, ronde, clés.
+  - Leurs sons, choisis à l'oreille le 1er janvier 2027 : `tools/make-guards.mjs` les fabrique et range les préférés dans `assets/sounds/guards.mp3` (chargé dans l'infiltration seulement). `game/stealth-show.ts` décide qui parle et quand : doute, recherche, « Hé ! », radio, soupir, ronflement tant qu'il dort, réveil, et de temps en temps pendant la ronde. Leurs clés tintent un pas sur deux (`game/steps-show.ts`).
 - [ ] 6. Réglage de la difficulté, entrée dans les Défis, récompense à choisir.
 
 ## À vérifier sur appareil

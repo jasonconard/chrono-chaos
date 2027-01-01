@@ -1,4 +1,4 @@
-import { click, hiss, note, wobble } from "./works-sounds";
+import { click, hiss, note } from "./works-sounds";
 
 /** L'infiltration : doux tant qu'on se doute, franc quand on est vu */
 export const STEALTH_SOUNDS = {
@@ -18,15 +18,6 @@ export const STEALTH_SOUNDS = {
     note(392, 388, 0.3, 0.42),
     note(415, 411, 0.34, 0.36, 0.02),
     note(98, 90, 0.36, 0.6),
-  ],
-  /** Le talkie-walkie : on appuie, ça crachote, on relâche */
-  squelch: [
-    click(0, 1500, 0.6),
-    hiss(1700, 0.09, 0.5, 0.02, 1.2),
-    wobble([210, 170], 0.16, 0.2, [38, 0.5], 0.12),
-    wobble([180, 240], 0.2, 0.2, [31, 0.5], 0.31),
-    hiss(1500, 0.12, 0.45, 0.54, 1.2),
-    click(0.67, 1100, 0.5),
   ],
   /** L'alerte générale : trois appels graves */
   alarm: [
