@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.22",
+    "date": "2027-01-01",
+    "notes": [
+      "Casque VR : jouez contre cinq bots, sur toutes les cartes.",
+      "Casque VR : un stand de tir pour essayer toutes les armes.",
+      "En VR, frappez, tendez l’arc ou tenez un fusil à deux mains, pour de vrai.",
+      "Casque VR : on entre bien dans les cartes sur un Quest.",
+      "Les bots et la Horde sautent d’un toit à l’autre : plus aucun abri facile en hauteur.",
+      "Création : les grosses pattes de peluche et la tenue de caissier tombent mieux."
+    ]
+  },
+  {
     "version": "0.1.21",
     "date": "2026-12-31",
     "notes": [
