@@ -106,6 +106,8 @@ export function createWatch(
       ...([bots[i]!, round, new Belief(ways), createRng(77 + i), i] as const),
     );
     guard.helmet = plan.helmets?.includes(i) ?? false;
+    // (du même côté : sans cela, en alerte, ils se tirent aussi dessus)
+    bots[i]!.camp = 1;
     return guard;
   });
   return {

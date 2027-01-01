@@ -1,4 +1,4 @@
-import { GUARD } from "./guard";
+import { GUARD, setMood } from "./guard";
 import { eyeHeight } from "./player";
 import type { Block, Room } from "./room";
 import {
@@ -302,6 +302,29 @@ describe("assommer", () => {
 });
 
 describe("les fautes", () => {
+  it("en alerte, tous contre vous : ils ne se tirent pas dessus", () => {
+    const { world, put, run, first, second, events } = stage();
+    // (le joueur entre les deux, chacun dans la ligne de tir de l'autre)
+    Object.assign(second.fighter.body, { x: 0, z: 0, yaw: Math.PI / 2 });
+    put(-4, 0);
+    for (const guard of [first, second]) {
+      setMood(guard, "alert");
+      guard.radio = 0;
+    }
+    for (let t = 0; t < 12; t += 0.1) {
+      world.me.health = 100;
+      run(0.1);
+    }
+    const shots = events.filter(
+      (event) => event.type === "shot" && event.by !== world.me,
+    );
+    expect(shots.length).toBeGreaterThan(5);
+    for (const { fighter } of [first, second]) {
+      expect(fighter.alive).toBe(true);
+      expect(fighter.health).toBe(100);
+    }
+  });
+
   it("une seule alerte, même si deux gardes l'appellent ensemble", () => {
     const { put, run, stealth, world } = stage({
       watch: {
