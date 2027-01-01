@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.1.23",
+    "date": "2027-01-01",
+    "notes": [
+      "Casque VR : tous les menus sont dans le casque, à viser avec la manette.",
+      "Casque VR : jouez en ligne avec vos amis, qu’ils aient un casque ou non.",
+      "Casque VR : enchaînez les parties sans enlever le casque.",
+      "Casque VR : jusqu’à douze combattants en solo sur les grandes cartes."
+    ]
+  },
+  {
     "version": "0.1.22",
     "date": "2027-01-01",
     "notes": [
