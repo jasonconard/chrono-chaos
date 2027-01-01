@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.1.25",
+    "date": "2027-01-01",
+    "notes": [
+      "Casque VR : créez votre personnage, debout devant vous, grandeur nature.",
+      "Casque VR : la Ligue, les défis et vos propres cartes se jouent aussi au casque.",
+      "Casque VR : réglez chaque partie, et choisissez la troupe des bots.",
+      "Casque VR : un radar près de la main gauche, et les regards des gardes autour de vous.",
+      "Casque VR : tenez la tourelle à la main, et surveillez la carte par les caméras.",
+      "En ligne, au casque : l’hôte peut choisir une de ses cartes."
+    ]
+  },
+  {
     "version": "0.1.24",
     "date": "2027-01-01",
     "notes": [
