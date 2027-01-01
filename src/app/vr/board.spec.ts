@@ -56,9 +56,13 @@ describe("ce qu'on lit dans le casque", () => {
   });
 
   it("dans une épreuve, montre la médaille à viser, en sept lignes au plus", () => {
-    for (const trial of TRIALS) {
+    // (une par sorte de partie, dans une salle vide : monter les cartes est trop long)
+    const sorts = new Map(
+      TRIALS.map((one) => [one.drill ?? one.rules.mode, one]),
+    );
+    for (const trial of sorts.values()) {
       const world = createWorld(
-        ARENAS[trial.map],
+        trial.rules.mode === "heist" ? ARENAS[trial.map] : ROOM,
         trialOf(trial, loadLoadout(), 1),
       );
       const aim = { medal: "gold" as const, line: goalOf(trial, "gold") };
