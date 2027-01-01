@@ -52,7 +52,7 @@ export type WeaponId =
   | ("knuckles" | "extinguisher" | "beam" | "ricochet")
   | ("mic" | "plush")
   /** L'infiltration seulement (stealth.ts) */
-  | "can";
+  | ("can" | "fists");
 
 /** Comment elle se tient : de là viennent les gestes et la vue */
 export type Hold =
@@ -77,6 +77,8 @@ export interface WeaponDef {
   readonly steady?: Steady;
   /** Elle frappe au lieu de tirer : jamais de munitions */
   readonly melee?: boolean;
+  /** Elle assomme au lieu de tuer : les poings (stealth.ts) */
+  readonly stuns?: boolean;
   /** Coup armé : temps pour l'armer à fond (s), et part de dégâts en plus */
   readonly windup?: { readonly time: number; readonly boost: number };
   /** Ouverture : écart de visée pardonné (rad) */
@@ -183,6 +185,14 @@ export const CAN: WeaponDef = {
   ...{ id: "can", hold: "throw", damage: 0, magazine: 1, range: 30 },
   ...{ interval: 0.3, reload: 0.4, spare: 1, lure: true },
   charge: { time: 0.7, least: 0.3, speed: [5, 15], fall: 10, zoom: 0 },
+};
+
+/** Ce qu'on a toujours sur soi en infiltration */
+export const FISTS: WeaponDef = {
+  ...{ id: "fists", hold: "melee", damage: 14, melee: true, stuns: true },
+  ...{ interval: 0.3, range: 1.7, wide: 0.35 },
+  ...{ magazine: 1, spare: 0, reload: 0 },
+  windup: { time: 0.5, boost: 1 },
 };
 
 /** En deçà, un appui bref : le coup reste normal */

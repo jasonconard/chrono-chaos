@@ -110,4 +110,5 @@ export function equip(fighter: Fighter, def: WeaponDef | undefined): boolean {
 
 /** L'arme portée qui vient ensuite : la dernière rangée attend son tour */
 export const nextWeapon = ({ bag }: Fighter): Weapon | null =>
-  bag.find((other) => !dry(other)) ?? null;
+  // (une canette n'est pas une arme : elle a sa propre touche)
+  bag.find((other) => !dry(other) && !other.def.lure) ?? null;

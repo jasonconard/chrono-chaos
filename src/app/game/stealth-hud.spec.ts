@@ -20,7 +20,7 @@ describe("l'infiltration à l'écran", () => {
     const hud = stealthHud(play())!;
     expect(hud).toMatchObject({
       ...{ worry: "calm", place: "Ruelle nord" },
-      ...{ step: 0, steps: 5, cans: 1, room: 2, gun: null },
+      ...{ step: 0, steps: 5, cans: 0, room: 2, gun: null, hand: "fists" },
     });
   });
 
@@ -39,7 +39,7 @@ describe("l'infiltration à l'écran", () => {
   it("compte les balles du pistolet en main, et les canettes en poche", () => {
     const world = play();
     give(world.me, HUSH);
-    expect(stealthHud(world)).toMatchObject({ gun: 3, cans: 1 });
+    expect(stealthHud(world)).toMatchObject({ gun: 3, cans: 0, hand: "gun" });
     // (plus de conseil : on a déjà tué)
     world.stealth!.run.kills = 1;
     expect(stealthHud(world)!.news).toBeNull();

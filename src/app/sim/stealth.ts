@@ -1,5 +1,5 @@
 import { ARMS } from "./armory";
-import { owned } from "./arsenal";
+import { equip, owned } from "./arsenal";
 import { BODY, moveBody } from "./collide";
 import { block } from "./doors";
 import { STEP } from "./fixed-loop";
@@ -19,7 +19,7 @@ import {
   createLens,
   resetLens,
 } from "./watchers";
-import { CAN, type WeaponDef } from "./weapon";
+import { CAN, type WeaponDef, createWeapon } from "./weapon";
 import type { Zone } from "./zones";
 import type { World, WorldEvent } from "./world";
 
@@ -216,7 +216,8 @@ export function resetStealth({ stealth, me }: World): void {
   stealth.alarm = false;
   stealth.lunge = null;
   stealth.stage = 0;
-  me.weapon.spare = 0;
+  // (une poche vide : les canettes se ramassent)
+  me.bag = [{ ...createWeapon(CAN), ammo: 0, spare: 0 }];
 }
 
 /** Ce que coûte le temps passé (s) */
@@ -355,6 +356,22 @@ export function stepLunge(world: World, dt: number, emit: Emit): void {
   }
 }
 
+/** Un coup de poing l'endort ; faux si ce n'est pas un garde */
+export function drowse(
+  world: World,
+  who: Fighter,
+  by: Fighter,
+  emit: Emit,
+): boolean {
+  const guard = world.stealth
+    ? world.watch?.guards.find(({ fighter }) => fighter === who)
+    : null;
+  if (guard) {
+    fell(world, guard, by, emit);
+  }
+  return !!guard;
+}
+
 /** Il s'effondre, et dort */
 function fell(world: World, guard: Guard, by: Fighter, emit: Emit): void {
   const { fighter } = guard;
@@ -372,19 +389,43 @@ function fell(world: World, guard: Guard, by: Fighter, emit: Emit): void {
   emit({ type: "knock", who: fighter, by });
 }
 
-/** Ce que fait une balle étouffée à ce garde ; nul : rien de spécial */
+/** Les canettes qu'il a, en main comprise */
+export function pocketOf(who: Fighter): number {
+  const can = owned(who, CAN);
+  return can ? can.ammo + can.spare : 0;
+}
+
+/** Sort une canette, ou la range ; faux s'il n'en a pas */
+export function juggle(who: Fighter): boolean {
+  const { weapon, bag } = who;
+  if (weapon.def === CAN) {
+    return equip(who, bag.at(-1)?.def);
+  }
+  const can = owned(who, CAN);
+  if (!can || pocketOf(who) === 0) {
+    return false;
+  }
+  if (can.ammo === 0) {
+    can.ammo = 1;
+    can.spare--;
+  }
+  return equip(who, CAN);
+}
+
+/** Ce que fait à ce garde une balle étouffée, ou un poing ; nul : rien de spécial */
 export function pierce(
   { stealth, watch, me }: World,
   who: Fighter,
   by: Fighter,
   zone: Zone,
-): "helmet" | "kill" | null {
-  const hit = stealth && by === me && me.weapon.def.hush && zone === "head";
+): "helmet" | "kill" | "sleep" | null {
+  const { hush, stuns } = me.weapon.def;
+  const hit = stealth && by === me && (hush || stuns) && zone === "head";
   const guard = hit && watch?.guards.find(({ fighter }) => fighter === who);
   if (!guard) {
     return null;
   }
-  const kind = guard.helmet ? "helmet" : "kill";
+  const kind = guard.helmet ? "helmet" : stuns ? "sleep" : "kill";
   guard.helmet = false;
   return kind;
 }
@@ -461,7 +502,6 @@ export function stepStealth(world: World, dt: number, emit: Emit): boolean {
     return false;
   }
   const { body } = me;
-  // (dans la main ou dans la poche, le pistolet sorti)
   const weapon = owned(me, CAN);
   stealth.cans.forEach((can, at) => {
     const near = Math.hypot(can.x - body.x, can.z - body.z) < STEALTH.grab;
@@ -471,12 +511,7 @@ export function stepStealth(world: World, dt: number, emit: Emit): boolean {
     }
     if (weapon.ammo + weapon.spare < STEALTH.cans) {
       can.taken = true;
-      // (la main vide en prend une tout de suite)
-      if (weapon.ammo === 0 && weapon.reloading === 0) {
-        weapon.ammo = 1;
-      } else {
-        weapon.spare++;
-      }
+      weapon.spare++;
       emit({ type: "can", at });
     }
   });

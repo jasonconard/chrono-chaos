@@ -10,7 +10,7 @@ L'inspiration est [INKOGiTA](https://kalabasa.itch.io/inkogita), pour une idée 
 
 ## Décidé
 
-- **Moyens** : on assomme un garde par derrière, sans bruit ; il se réveille plus tard, ou un collègue le trouve et donne l'alerte. Ni assommer ni tuer ne coûte rien : seul compte d'être repéré. Un pistolet silencieux se trouve en route (ajouté le 1er janvier 2027). On lance des objets pour attirer.
+- **Moyens** : on a ses poings au départ (décidé le 1er janvier 2027) : en pleine tête, ils assomment ; dans un casque, ils le font seulement tomber. On assomme aussi un garde par derrière, sans bruit ; il se réveille plus tard, ou un collègue le trouve et donne l'alerte. Ni assommer ni tuer ne coûte rien : seul compte d'être repéré. Un pistolet silencieux se trouve en route (ajouté le 1er janvier 2027). On lance des objets pour attirer.
 - **Lisibilité** : les gardes, leur cône et le bruit de vos pas sur le radar ; une silhouette fantôme dans le décor, là où ils vous croient, dès qu'ils vous cherchent.
 - **Gardes** : le service de sécurité de l'hôtel capsule, avec lampes torches et talkies-walkies. Nouveaux personnages, à valider sur images.
 - **Trajet** : de la ruelle nord au coffre du bureau du patron, au deuxième étage de l'hôtel.
@@ -131,6 +131,8 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
   - Un test garantit désormais un passage du départ au coffre sans être vu, à une seconde près, une fois le premier garde assommé (`sim/stealth.testing.ts`) : 99 secondes. Le relancer à chaque ronde changée.
   - Deuxième essai le 1er janvier 2027 : le premier garde restait trop dur à approcher. On l'assomme maintenant jusqu'à 3,5 m (1,5 m avant), d'un bond de 0,28 s que personne n'entend, et pendant lequel il ne se retourne pas (`leap`, `bound`, `stepLunge` dans `sim/stealth.ts`). Le bond s'arrête contre un mur ou une grille.
   - Le même jour, corrigé : en alerte, les gardes se tiraient aussi dessus. Ils sont maintenant du même camp (`createWatch`, `sim/watch.ts`) ; l'alerte est donc plus dangereuse qu'avant.
+  - Le même jour, les poings remplacent la canette comme arme de départ (`FISTS`, `pierce` et `drowse`). La canette devient un objet de poche, à ramasser (`pocketOf`, `juggle`) : on la sort avec la touche de recharge, et la main revient à ce qu'elle tenait. De face, pas de tirage au sort : le garde voit à deux mètres, puis met une seconde à donner l'alerte ; l'endormir avant l'arrête.
+  - Les mains ont une cinquième pose, `Fist` (`design/viewmodels/mains.py`).
 - [ ] 4. Les caméras. Codées le 31 décembre 2026, à essayer.
   - Trois : dans la cour (sur le détour seulement), au bas de l'escalier de l'hôtel, et au-dessus du coffre. Aucune dans la première ruelle.
   - `sim/watchers.ts` (balayage, jauge, rouge, aveuglement), `render/lens-view.ts` (tête, voyant, faisceau). Le faisceau s'arrête sur ce qu'il touche : ce qui est éclairé est ce qu'elle voit.

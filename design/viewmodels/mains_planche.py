@@ -28,12 +28,12 @@ def grid(paths,out,cols,cut=None):
 studio(); bpy.data.objects['Floor'].hide_render=True; cam=sc.camera; cam.data.clip_start=.01
 cam.matrix_world=Matrix(((-1,0,0,0),(0,0,1,0),(0,1,0,0),(0,0,0,1))); cam.data.sensor_fit='HORIZONTAL'
 RD=os.path.join(HERE,'renders'); os.makedirs(RD,exist_ok=True); FORE=dict(tommy=(.285,-.005),kalash=(.29,.045),musket=(.3,.052))
-def planche(nom,arme,fore,cols,vue,res,qui=VUES):
+def planche(nom,arme,fore,cols,vue,res,qui=VUES,pose=('Grip','Index')):
     """vue : 'jeu' (l'ecran du telephone) ou (oeil, cible, focale)"""
     T=[]; w=ARMES.get('W_'+arme) if arme else None
     if w: w.hide_render=False; w.location=(0,0,0)
     for i,(_,so,ma,*c) in enumerate(qui):
-        L=[colore(OBJ[so+'_Grip'],c),colore(OBJ[so+'_Index'],c)]; s=colore(OBJ['manche_'+ma],c); s.matrix_world=WR_['Grip'].matrix_world.copy(); L.append(s)
+        L=[colore(OBJ[f'{so}_{x}'],c) for x in pose]; s=colore(OBJ['manche_'+ma],c); s.matrix_world=WR_['Grip'].matrix_world.copy(); L.append(s)
         if fore:
             h=colore(OBJ[so+'_Fore'],c); o=q(*fore); h.location=o; s=colore(OBJ['manche_'+ma],c); s.matrix_world=Matrix.Translation(o)@WR_['Fore'].matrix_world; L+=[h,s]
         p=os.path.join(RD,f'_{nom}{i}.png'); sc.render.filepath=p
@@ -46,3 +46,5 @@ def planche(nom,arme,fore,cols,vue,res,qui=VUES):
     if w: w.hide_render=True
 planche('pres','kalash',(.29,.045),4,((-.20,.42,.62),(.02,-.045,.055),44),(480,400))
 planche('jeu','kalash',(.29,.045),4,'jeu',(900,408))
+planche('poing',None,None,4,((-.34,.30,.16),(-.01,0,0),40),(480,400),pose=('Fist',))
+planche('poing2',None,None,4,((.22,.20,.38),(0,0,0),44),(480,400),pose=('Fist',))

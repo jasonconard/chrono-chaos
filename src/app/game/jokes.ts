@@ -181,5 +181,5 @@ export const KINDS: Readonly<Record<WeaponId, Kind>> = {
   ...({ guitar: "guitar", pan: "pan", acid: "acid" } as const),
   ...({ potion: "acid", molotov: "fire", dynamite: "blast" } as const),
   ...({ launcher: "blast", rocket: "blast", mine: "blast" } as const),
-  ...({ mic: "mic", plush: "plush", can: "blunt" } as const),
+  ...({ mic: "mic", plush: "plush", can: "blunt", fists: "blunt" } as const),
 };

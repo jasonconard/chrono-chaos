@@ -75,12 +75,27 @@ describe("les boutons tactiles", () => {
     }
   });
 
-  it("en infiltration, on lance des canettes et l'on assomme", async () => {
-    const full = (await show({ cans: 2 })).button("fire")!;
-    expect(full.textContent).toContain("Lancer");
-    expect(full.classList).not.toContain("empty");
-    const none = (await show({ cans: 0 })).button("fire")!;
-    expect(none.classList).toContain("empty");
+  it("en infiltration, on frappe, on sort une canette, on la lance", async () => {
+    const bare = await show({ stealth: { cans: 0, hand: "fists" } });
+    expect(bare.button("fire")!.textContent).toContain("Frapper");
+    expect(bare.button("reload")).toBeNull();
+    const full = await show({ stealth: { cans: 2, hand: "fists" } });
+    expect(full.button("reload")!.textContent).toContain("Canette");
+    const held = await show({
+      ...{ stealth: { cans: 2, hand: "can" }, other: "fists" },
+    });
+    expect(held.button("swap")).toBeNull();
+    expect(held.button("fire")!.textContent).toContain("Lancer");
+    expect(held.button("fire")!.classList).not.toContain("empty");
+    expect(held.button("reload")!.textContent).toContain("Ranger");
+    const thrown = await show({ stealth: { cans: 0, hand: "can" } });
+    expect(thrown.button("fire")!.classList).toContain("empty");
+    const gun = await show({ stealth: { cans: 0, hand: "gun" } });
+    expect(gun.button("fire")!.getAttribute("aria-label")).toBe("Tir");
+    expect(gun.button("reload")).toBeNull();
+  });
+
+  it("dans le dos d'un garde, l'action devient « Assommer »", async () => {
     const near = (await show({ door: "Assommer" })).button("use")!;
     expect(near.textContent).toContain("Assommer");
     expect(near.classList).toContain("strike");

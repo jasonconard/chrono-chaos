@@ -48,10 +48,11 @@ export function aimed(
   scene: Scene,
   by: Fighter,
   eye: Ray,
-  { range, wide, melee }: WeaponDef,
+  { range, wide, melee, stuns }: WeaponDef,
 ): ShotHit | null {
   const straight = trace(scene, by, eye, range);
-  if (!wide) {
+  // (un poing va où l'on regarde : la tête, si c'est elle qu'on vise)
+  if (!wide || (stuns && straight?.fighter)) {
     return straight;
   }
   let best: ShotHit | null = null;

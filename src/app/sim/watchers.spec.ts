@@ -35,7 +35,13 @@ function stage(more: readonly Block[] = []) {
     ...{ spawns: [spot], targets: [], pickups: [] },
   };
   const drill: StealthPlan = {
-    ...{ kind: "stealth", start: spot, goal: at(18, 9), shuts: [], cans: [] },
+    ...{
+      kind: "stealth",
+      start: spot,
+      goal: at(18, 9),
+      shuts: [],
+      cans: [at(-18, 0)],
+    },
     stages: [
       { name: "A", min: [-21, -1, -11], max: [21, 3, 11], next: at(18, 9) },
     ],
@@ -132,6 +138,12 @@ describe("une caméra", () => {
 
   it("ne voit plus rien pendant dix secondes si une canette la touche", () => {
     const { run, put, lens, nows, world } = stage();
+    // (on ramasse la canette, et on la sort)
+    put(-18, 0);
+    run(DT);
+    run(DT, { reload: true });
+    expect(world.me.weapon.def.id).toBe("can");
+    run(0.5);
     put(0, -6);
     const { body } = world.me;
     const up = Math.atan2(south.y - eyeHeight(body), 4);

@@ -8,7 +8,7 @@ describe("les touches de l'infiltration", () => {
     const fixture = TestBed.createComponent(StealthHudComponent);
     const stealth: StealthHud = {
       ...{ worry: "calm", news: null, place: "Ruelle nord" },
-      ...{ step: 0, steps: 5, cans: 1, room: 2, gun: null },
+      ...{ step: 0, steps: 5, cans: 1, room: 2, gun: null, hand: "fists" },
     };
     fixture.componentRef.setInput("stealth", stealth);
     fixture.componentRef.setInput("hud", {

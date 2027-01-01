@@ -15,9 +15,11 @@ import { MedalComponent } from "../shared/medal.component";
 import { IconComponent } from "../shared/icon.component";
 
 const KEYS = {
-  keyboard: { cover: "E", swap: "molette", use: "F", fire: "Clic" },
-  gamepad: { cover: "LT", swap: "Y", use: "RB", fire: "RT" },
+  keyboard: { cover: "E", swap: "molette", use: "F", fire: "Clic", can: "R" },
+  gamepad: { cover: "LT", swap: "Y", use: "RB", fire: "RT", can: "X" },
 };
+
+const STRIKES = { fists: "Frapper", can: "Lancer", gun: "Tirer" } as const;
 
 /** Santé, balles, score et temps */
 @Component({
@@ -171,11 +173,14 @@ const KEYS = {
           </p>
         }
         @if (hud().stealth; as stealth) {
-          @if (stealth.gun !== null || stealth.cans > 0) {
-            @if (key(); as k) {
+          @if (key(); as k) {
+            <p class="plate tip">
+              <b>{{ k.fire }}</b> {{ STRIKES[stealth.hand] }}
+            </p>
+            @if (stealth.cans > 0) {
               <p class="plate tip">
-                <b>{{ k.fire }}</b>
-                {{ stealth.gun === null ? "Lancer" : "Tirer" }}
+                <b>{{ k.can }}</b>
+                {{ stealth.hand === "can" ? "Ranger" : "Canette" }}
               </p>
             }
           }
@@ -229,8 +234,7 @@ const KEYS = {
               }
             </div>
           }
-          @if (hud().stealth && hud().stealth?.gun === null) {
-            @let stealth = hud().stealth!;
+          @if (hud().stealth; as stealth) {
             <p
               class="cans"
               role="img"
@@ -240,7 +244,8 @@ const KEYS = {
                 <app-icon name="can" [class.none]="$index >= stealth.cans" />
               }
             </p>
-          } @else {
+          }
+          @if (!hud().stealth || hud().stealth?.hand === "gun") {
             <p
               class="ammo"
               [class.arrow]="hud().weapon === 'bow'"
@@ -318,7 +323,11 @@ export class WeaponHudComponent {
   });
   /** Ce que donnerait la touche d'arme : l'autre, ou la caméra suivante */
   protected readonly swap = computed(() => {
-    const { other, camera } = this.hud();
+    const { other, camera, stealth } = this.hud();
+    // (une canette en main se range : sa touche le dit déjà)
+    if (stealth?.hand === "can") {
+      return null;
+    }
     return (camera?.of ?? 0) > 1
       ? "Caméra suivante"
       : other && WEAPON_NAMES[other];
@@ -351,6 +360,7 @@ export class WeaponHudComponent {
   protected readonly escort = computed(() => this.hud().mode === "escort");
   /** Deux camps, un score commun */
   protected readonly us = computed(() => sided(this.hud().mode));
+  protected readonly STRIKES = STRIKES;
   protected readonly LETTERS = LETTERS;
   /** Ce qu'il faut atteindre, quand il y a quelque chose à atteindre */
   protected readonly limit = computed(() =>

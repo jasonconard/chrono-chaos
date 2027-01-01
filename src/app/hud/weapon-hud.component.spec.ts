@@ -188,24 +188,36 @@ describe("le haut de l'écran", () => {
     const stealth: HudState["stealth"] & object = {
       ...{ worry: "calm" as const, news: null, place: "Ruelle nord" },
       ...{ step: 0, steps: 5, cans: 1, room: 2, gun: null },
+      hand: "fists",
     };
-    const { page, text } = await show({
+    const tips = (page: HTMLElement) =>
+      [...page.querySelectorAll(".tip")].map((one) =>
+        one.textContent!.replace(/\s+/g, " ").trim(),
+      );
+    const { page } = await show({
       ...{ alive: true, health: 80, device: "keyboard", stealth },
     });
     expect(page.querySelector(".top")).toBeNull();
-    expect(text(".tip")).toBe("Clic Lancer");
+    expect(page.querySelector(".ammo")).toBeNull();
+    expect(tips(page)).toEqual(["Clic Frapper", "R Canette"]);
+    const held = await show({
+      ...{ alive: true, device: "gamepad", other: "fists" },
+      stealth: { ...stealth, hand: "can" },
+    });
+    expect(held.page.querySelector(".other")).toBeNull();
+    expect(tips(held.page)).toEqual(["RT Lancer", "X Ranger"]);
     expect(page.querySelectorAll(".state app-icon[name=can]")).toHaveLength(2);
     const none = await show({
       ...{ alive: true, device: "gamepad", stealth: { ...stealth, cans: 0 } },
     });
-    expect(none.page.querySelector(".tip")).toBeNull();
-    // (le pistolet silencieux en main : ses balles, à la place des canettes)
+    expect(tips(none.page)).toEqual(["RT Frapper"]);
+    // (le pistolet silencieux en main : ses balles, à côté des canettes)
     const armed = await show({
       ...{ alive: true, device: "keyboard", weapon: "silenced" },
-      ...{ ammo: 2, magazine: 3, stealth: { ...stealth, gun: 2 } },
+      ...{ ammo: 2, magazine: 3, stealth: { ...stealth, gun: 2, hand: "gun" } },
     });
-    expect(armed.text(".tip")).toBe("Clic Tirer");
-    expect(armed.page.querySelector(".cans")).toBeNull();
+    expect(tips(armed.page)).toEqual(["Clic Tirer", "R Canette"]);
+    expect(armed.page.querySelector(".cans")).not.toBeNull();
     expect(armed.page.querySelectorAll(".ammo > i")).toHaveLength(3);
   });
 });

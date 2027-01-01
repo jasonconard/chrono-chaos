@@ -1,4 +1,4 @@
-import { Mesh, Object3D } from "three/webgpu";
+import { BoxGeometry, Mesh, MeshBasicMaterial, Object3D } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { WeaponId } from "../sim/weapon";
 import { canModel } from "./can-model";
@@ -66,6 +66,7 @@ export const SHAPES: Readonly<Record<WeaponId, Shape>> = {
   mic: { muzzle: [0, 0.2] },
   plush: { muzzle: [0.6, 0.1], fore: [0.3, 0.02] },
   can: { muzzle: [0, 0.06] },
+  fists: { muzzle: [0.09, 0] },
 };
 
 /** Celles dont le modèle porte un autre nom */
@@ -75,6 +76,16 @@ const MODELS: Partial<Record<WeaponId, string>> = {
 
 /** Le nom du maillage dans arsenal.glb */
 export const modelOf = (id: WeaponId): string => `W_${MODELS[id] ?? id}`;
+
+/** Des poings nus : rien à voir de plus que la main (un grain, caché dedans) */
+function noModel(): Mesh {
+  const grain = new Mesh(
+    new BoxGeometry(0.002, 0.002, 0.002),
+    new MeshBasicMaterial({ color: "#5a3a2c" }),
+  );
+  grain.name = "W_fists";
+  return grain;
+}
 
 /** Toutes les armes, chargées une fois : chaque copie partage forme et texture */
 export class Arsenal {
@@ -89,7 +100,7 @@ export class Arsenal {
 
   static async load(url: string): Promise<Arsenal> {
     const { scene } = await new GLTFLoader().loadAsync(url);
-    scene.add(canModel());
+    scene.add(canModel(), noModel());
     return new Arsenal(scene);
   }
 

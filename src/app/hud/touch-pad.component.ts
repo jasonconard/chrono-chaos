@@ -8,6 +8,7 @@ import {
   viewChild,
 } from "@angular/core";
 import type { HudState } from "../game/hud-state";
+import type { StealthHud } from "../game/stealth-hud";
 import type { StickView, TouchButton } from "../input/touch";
 import { WEAPON_NAMES } from "../game/weapon-names";
 import { IconComponent } from "../shared/icon.component";
@@ -31,6 +32,10 @@ const USES = {
   Caméras: "M3 5h18v12H3zM8 21h8M12 17v4M8 9l3 2-3 2",
   Quitter: "M10 4H5v16h5M10 12h10M16 8l4 4-4 4",
 } as const;
+
+/** Un poing fermé, le pouce devant */
+const FIST =
+  "M6 10.500V8a1.500 1.500 0 0 1 3 0V7a1.500 1.500 0 0 1 3 0 1.500 1.500 0 0 1 3 0v1a1.500 1.500 0 0 1 3 0v6c0 3.500-2.200 6-5.500 6-4 0-6.500-2.500-6.500-6v-2a1.500 1.500 0 0 1 1.500-1.500H12a1.500 1.500 0 0 1 0 3H9.500M9 8v2.500M12 7v3.500M15 7v4";
 
 /** Le dessin des contrôles tactiles. `TouchSource` lit les `data-touch`. */
 @Component({
@@ -70,7 +75,19 @@ const USES = {
       </svg>
       Saut
     </button>
-    @if (!melee()) {
+    @if (stealth(); as s) {
+      @if (s.cans > 0) {
+        <button
+          type="button"
+          class="reload"
+          data-touch="reload"
+          [class.active]="s.hand === 'can'"
+        >
+          <app-icon name="can" />
+          {{ s.hand === "can" ? "Ranger" : "Canette" }}
+        </button>
+      }
+    } @else if (!melee()) {
       <button type="button" class="reload" data-touch="reload">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M19 12a7 7 0 1 1-2-5l2 2M19 4v5h-5" />
@@ -78,7 +95,7 @@ const USES = {
         Charger
       </button>
     }
-    @if (other(); as id) {
+    @if (stealth()?.hand !== "can" && other(); as id) {
       <button
         type="button"
         class="swap"
@@ -117,7 +134,14 @@ const USES = {
         {{ action }}
       </button>
     }
-    @if (cans() === null) {
+    @if (stealth()?.hand === "fists") {
+      <button type="button" class="fire" data-touch="fire">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path [attr.d]="FIST" />
+        </svg>
+        Frapper
+      </button>
+    } @else if (stealth()?.hand !== "can") {
       <button type="button" class="fire" data-touch="fire" aria-label="Tir">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -130,7 +154,7 @@ const USES = {
         type="button"
         class="fire"
         data-touch="fire"
-        [class.empty]="cans() === 0"
+        [class.empty]="stealth()?.cans === 0"
       >
         <app-icon name="can" />
         Lancer
@@ -152,13 +176,14 @@ export class TouchPadComponent {
   readonly stance = input<HudState["stance"]>("stand");
   /** Arme de corps à corps : rien à recharger */
   readonly melee = input(false);
-  /** L'infiltration : ce qu'on a à lancer, au lieu de tirer ; nul ailleurs */
-  readonly cans = input<number | null>(null);
+  /** L'infiltration : ce qu'on a en main et en poche ; nul ailleurs */
+  readonly stealth = input<Pick<StealthHud, "cans" | "hand"> | null>(null);
   protected readonly low = computed(
     () => this.stance() === "crouch" || this.stance() === "slide",
   );
   protected readonly names = WEAPON_NAMES;
   protected readonly USES = USES;
+  protected readonly FIST = FIST;
   private readonly stick = viewChild.required(StickComponent);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

@@ -1,4 +1,13 @@
-import { BOW, CAN, PAIR, REVOLVER, SLING, WeaponDef, WeaponId } from "./weapon";
+import {
+  BOW,
+  CAN,
+  FISTS,
+  PAIR,
+  REVOLVER,
+  SLING,
+  WeaponDef,
+  WeaponId,
+} from "./weapon";
 
 /** Armes de poing : une main, l'autre en soutien */
 const guns: readonly WeaponDef[] = [
@@ -172,7 +181,7 @@ export const WEAPONS: readonly WeaponDef[] = [
 ];
 
 export const ARMS = Object.fromEntries(
-  [...WEAPONS, CAN].map((def) => [def.id, def]),
+  [...WEAPONS, CAN, FISTS].map((def) => [def.id, def]),
 ) as Readonly<Record<WeaponId, WeaponDef>>;
 
 /** Les armes d'une partie : la première pour tous au départ, les autres à trouver */

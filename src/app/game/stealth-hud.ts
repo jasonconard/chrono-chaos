@@ -1,6 +1,4 @@
-import { type Title, STEALTH, lateOf, titleOf } from "../sim/stealth";
-import { owned } from "../sim/arsenal";
-import { CAN } from "../sim/weapon";
+import { type Title, STEALTH, lateOf, pocketOf, titleOf } from "../sim/stealth";
 import type { Mood } from "../sim/guard";
 import type { World } from "../sim/world";
 import { clock } from "./hud-state";
@@ -22,6 +20,8 @@ export interface StealthHud {
   readonly room: number;
   /** Les balles du pistolet silencieux, s'il est en main ; nul sinon */
   readonly gun: number | null;
+  /** Ce qu'il a en main */
+  readonly hand: "fists" | "can" | "gun";
 }
 
 const COUNT = ["Aucun", "Un", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept"];
@@ -71,15 +71,15 @@ export function stealthHud({ stealth, watch, me }: World): StealthHud | null {
   }[worry];
   const { stages } = stealth.plan;
   const { weapon } = me;
-  const pocket = owned(me, CAN);
   return {
     ...{ worry, news },
     place: stages[stealth.stage]!.name,
     step: stealth.stage,
     steps: stages.length,
-    cans: pocket ? pocket.ammo + pocket.spare : 0,
+    cans: pocketOf(me),
     room: STEALTH.cans,
     gun: weapon.def.hush ? weapon.ammo : null,
+    hand: weapon.def.hush ? "gun" : weapon.def.lure ? "can" : "fists",
   };
 }
 

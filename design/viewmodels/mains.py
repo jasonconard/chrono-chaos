@@ -1,7 +1,7 @@
 """Les mains de la vue a la premiere personne, une paire par sorte de personnage, et leurs manches. Tout est peint en gris :
 le jeu donne ses couleurs a chaque region (main, ongle, tissu, bord, bras), lue dans la couleur des sommets (rouge = region / 4).
 Meme repere que revolver.py : a = vers l'avant (-Y), u = vers le haut (+Z), s = vers la gauche du tireur (+X).
-Quatre poses : Grip (la droite sur la crosse, index a part), Fore (la gauche sous le fut, centree sur son axe), Bow (la gauche sur la
+Cinq poses : Fist (la droite, poing ferme, rien dedans), Grip (la droite sur la crosse, index a part), Fore (la gauche sous le fut, centree sur son axe), Bow (la gauche sur la
 poignee de l'arc), Pinch (la droite sur la corde, centree sur l'encoche). Une manche sert a toutes : <Pose>_wrist dit ou la poser.
 Blender -b --factory-startup -P mains.py            texture, mains.blend, mains.glb et planches
 Blender -b --factory-startup -P mains.py -- vite    planches seules, sans la texture"""
@@ -22,7 +22,10 @@ WR=[.0125,.0145,.0135,.0130,.0125,.0090]
 def under(ds,du,e): return [(-.050,du+.002,ds+.012),(-.024,du-.006,ds+.006),(-.002,du-.004,ds*e[0]),(.010,du+.012,ds*e[1]),(.008,du+.024,ds*e[2])]
 UR=[.0125,.0142,.0135,.0125,.0085]; TR=[.0190,.0185,.0155,.0140,.0125,.0075]; TR2=[.0175,.0170,.0145,.0130,.0085]
 INDEX=([(.008,.040,-.036),(.036,.043,-.0375),(.060,.043,-.0300),(.071,.038,-.0130),(.070,.034,.0040),(.066,.032,.0140)],[.0120,.0140,.0128,.0120,.0112,.0070])
+def curl(u): return [(.014,u+.001,-.0375),(.037,u,-.0330),(.045,u-.001,-.0110),(.030,u-.001,.0095),(.008,u-.001,.0100),(.004,u,-.0080)]
+CR=[.0135,.0150,.0142,.0138,.0135,.0120]
 POSES={
+ 'Fist':dict(to=GR,palm=PALM,plein=[(.012,.044,-.013),(.012,.003,-.013),(.012,-.036,-.013)],five=[(curl(u),CR,k) for u,k in((.040,1.0),(.0145,1.03),(-.011,1.0),(-.035,.90))],four=[(curl(u),CR,k) for u,k in((.034,1.08),(.003,1.12),(-.029,1.0))],thumb=([(-.064,.010,.006),(-.046,.028,.018),(-.022,.034,.0290),(.004,.027,.0340),(.024,.014,.0335),(.034,.006,.0310)],TR),wrist=((-.105,-.026,-.018),(-.62,-.255,-.150)),back=(0,0,-1)),
  'Grip':dict(to=GR,palm=PALM,five=[(wrap(u),WR,k) for u,k in((.017,1.02),(-.009,1.0),(-.034,.90))],four=[(wrap(u),WR,k) for u,k in((.010,1.12),(-.025,1.05))],index=INDEX,thumb=([(-.064,.010,.006),(-.044,.034,.016),(-.022,.050,.0255),(.004,.055,.0300),(.028,.054,.0290),(.040,.053,.0275)],TR),wrist=((-.105,-.026,-.018),(-.62,-.255,-.150)),back=(0,0,-1)),
  'Fore':dict(to=FL,palm=CUP,five=[(under(ds,du,(.75,.55,.45)),UR,k) for ds,du,k in((-.020,-.030,1),(.004,-.036,1),(.027,-.034,.94))],four=[(under(ds,du,(.8,.65,.55)),UR,k) for ds,du,k in((-.015,-.033,1.12),(.022,-.036,1.08))],thumb=([(-.075,-.008,.030),(-.052,.018,.026),(-.026,.030,.015),(-.004,.026,.006),(.006,.022,.003)],TR2),wrist=((-.110,-.055,.046),(-.50,-.33,.26)),back=(0,-1,0)),
  'Bow':dict(to=BL,palm=PALM,five=[(wrap(u),WR,k) for u,k in((.040,1.0),(.017,1.02),(-.009,1.0),(-.034,.90))],four=[(wrap(u),WR,k) for u,k in((.034,1.08),(.003,1.12),(-.029,1.0))],thumb=([(-.064,.010,.006),(-.044,.030,.016),(-.022,.040,.0255),(.004,.042,.0300),(.024,.040,.0290),(.034,.038,.0275)],TR),wrist=((-.105,-.026,-.018),(-.58,-.215,-.330)),back=(0,0,-1)),
@@ -82,6 +85,7 @@ def paume(sorte,p):
 for sorte,(f,cle,k,e) in SORTES.items():
     for nom,p in POSES.items():
         to=p['to']; g=Build(); paume(sorte,p); up=Z
+        if 'plein' in p: g.loft('main',chain([q(*to(*t)) for t in p['plein']],[(.021*k,.021*k)]*3,8,-V((0,1,0)),2.3),W)   # le creux de la main, bouche
         for pts,r,kk in p[cle]: f([q(*to(*t)) for t in pts],[x*kk for x in r])
         f([q(*to(*t)) for t in p['thumb'][0]],p['thumb'][1],1); ALL[f'{sorte}_{nom}']=(g,V())
         if 'index' in p: g=Build(); f([q(*t) for t in p['index'][0]],p['index'][1]); ALL[f'{sorte}_Index']=(g,q(*FINGER))
@@ -159,7 +163,7 @@ for o,n in zip(objs,names):
 WR_={}
 for nom,p in POSES.items():
     a,b=(q(*p['to'](*t)) for t in p['wrist']); d=(b-a).normalized(); y=-d  # le bras part vers +Y du repere de la manche
-    n=V(q(*p['to'](*p['back']))-q(*p['to'](0,0,0))); up=(Z if nom in('Grip','Bow') else n.cross(d)); up=(up-d*up.dot(d)).normalized(); x=d.cross(up).normalized()
+    n=V(q(*p['to'](*p['back']))-q(*p['to'](0,0,0))); up=(Z if nom in('Fist','Grip','Bow') else n.cross(d)); up=(up-d*up.dot(d)).normalized(); x=d.cross(up).normalized()
     M=Matrix((x,d,up)).transposed().to_4x4(); M.translation=a; e=bpy.data.objects.new(nom+'_wrist',None); e.matrix_world=M; sc.collection.objects.link(e); WR_[nom]=e
 print('TRIS',{n:tris(o) for n,o in zip(names,objs)}); print('TOTAL',sum(map(tris,objs)))
 if not FAST:

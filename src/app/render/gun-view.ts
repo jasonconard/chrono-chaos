@@ -24,13 +24,20 @@ const REST: Readonly<Record<"one" | "rifle" | "melee" | "throw", Pose>> = {
   melee: { x: 0.24, y: -0.27, z: -0.5, tip: -0.35, turn: 0.2, roll: 0.3 },
   throw: { x: 0.2, y: -0.2, z: -0.42, tip: -0.1, turn: 0.1, roll: 0.1 },
 };
-/** Un poing, plus petit qu'une lame : plus près du milieu */
-const FIST: Pose = {
+/** Un poing américain, plus petit qu'une lame : plus près du milieu */
+const KNUCKLES: Pose = {
   ...{ x: 0.19, y: -0.17, z: -0.42, tip: 0.1, turn: 0.35, roll: 0.1 },
+};
+/** Les poings nus : les jointures devant, le dos de la main vers le haut */
+const FIST: Pose = {
+  ...{ x: 0.17, y: -0.125, z: -0.42, tip: 0.4, turn: 0, roll: 1.3 },
 };
 /** Celles qui cachent la vue se tiennent plus bas (m) */
 const HEAVY: Partial<Record<WeaponId, number>> = {
   ...{ minigun: 0.1, rocket: 0.05, mine: 0.06 },
+};
+const POSES: Partial<Record<WeaponId, Pose>> = {
+  ...{ knuckles: KNUCKLES, fists: FIST },
 };
 /** Un coup : l'élan, la frappe, puis le retour (parts du geste) */
 const SWING = { length: 0.4, hit: 0.32 } as const;
@@ -56,6 +63,9 @@ export class GunView {
   private swing = 1;
   private side: 1 | -1 = 1;
   private readonly left: Object3D;
+  private readonly right: Object3D;
+  /** La même main, fermée : rien dedans */
+  private readonly fist: Object3D;
   private lit = 0;
   private drawn = 0;
   private age = 0;
@@ -70,17 +80,18 @@ export class GunView {
     /** Le deuxième d'une paire est tenu de la main gauche, en miroir */
     side: "R" | "L" = "R",
   ) {
-    const right = kit.make("Grip", side);
+    this.right = kit.make("Grip", side);
+    this.fist = kit.make("Fist", side);
     this.left = kit.make("Fore", "L");
-    const { left } = this;
+    const { left, right, fist } = this;
     this.model.rotation.y = Math.PI;
-    this.model.add(right, left, this.muzzle);
+    this.model.add(right, fist, left, this.muzzle);
     this.muzzle.add(this.flash);
     this.flash.visible = false;
     this.root.add(this.model);
     this.root.scale.setScalar(SHRINK);
     this.root.visible = false;
-    for (const hand of [right, left]) {
+    for (const hand of [right, fist, left]) {
       this.prepare(hand);
     }
   }
@@ -131,7 +142,7 @@ export class GunView {
     this.lit -= dt;
     this.flash.visible = this.lit > 0;
     const { hold } = def;
-    const rest = def.id === "knuckles" ? FIST : REST[kind(hold)];
+    const rest = POSES[def.id] ?? REST[kind(hold)];
     // Le rechargement : l'arme descend et se couche, puis revient
     const k = reloading > 0 ? 1 - reloading / def.reload : 0;
     if (this.loose) {
@@ -226,6 +237,8 @@ export class GunView {
     const { muzzle, fore } = SHAPES[def.id];
     this.muzzle.position.set(0, muzzle[1], muzzle[0]);
     this.left.visible = !!fore && this.clasped;
+    this.fist.visible = def.id === "fists";
+    this.right.visible = !this.fist.visible;
     if (fore) {
       this.left.position.set(0, fore[1], fore[0]);
     }

@@ -1,4 +1,5 @@
-import { GUARD, setMood } from "./guard";
+import type { Fighter } from "./fighter";
+import { GUARD, type Guard, setMood } from "./guard";
 import { eyeHeight } from "./player";
 import type { Block, Room } from "./room";
 import {
@@ -7,6 +8,7 @@ import {
   type StealthPlan,
   type Tally,
   lateOf,
+  pocketOf,
   preyOf,
   scoreOf,
   shutBlocks,
@@ -351,38 +353,157 @@ describe("les fautes", () => {
   });
 });
 
-describe("une canette", () => {
-  it("on en a une au départ, on en ramasse, deux au plus", () => {
-    const { world, put, run, stealth } = stage({
-      cans: [at(-18, -5), at(-15, -5)],
-    });
-    const { weapon } = world.me;
-    expect(weapon.def.id).toBe("can");
-    expect(weapon.ammo + weapon.spare).toBe(1);
-    put(-18, -5);
-    run(DT);
-    expect(weapon.ammo + weapon.spare).toBe(2);
-    put(-15, -5);
-    run(DT);
-    expect(weapon.ammo + weapon.spare).toBe(2);
-    expect(stealth.cans.map(({ taken }) => taken)).toEqual([true, false]);
+/** Il regarde cette hauteur de ce garde (m) */
+function aimAt(me: Fighter, { fighter: { body } }: Guard, up: number) {
+  const [dx, dz] = [body.x - me.body.x, body.z - me.body.z];
+  const high = body.y + up - eyeHeight(me.body);
+  return {
+    yaw: Math.atan2(-dx, -dz),
+    pitch: Math.atan2(high, Math.hypot(dx, dz)),
+  };
+}
+const HEAD = 1.7;
+
+describe("les poings", () => {
+  /** À portée du premier garde ; `side` : 1 dans son dos, -1 sous son nez */
+  function near(side: 1 | -1, more: Partial<StealthPlan> = {}) {
+    const it = stage(more);
+    const { world, run, put, first } = it;
+    put(-8 - side, 0, (-side * Math.PI) / 2);
+    const punch = (up: number) => {
+      const look = aimAt(world.me, first, up);
+      run(DT * 2, { ...look, fire: true });
+      run(0.4, look);
+    };
+    return { ...it, me: world.me, punch };
+  }
+
+  it("sont ce qu'on a au départ, les poches vides", () => {
+    const { world } = stage();
+    expect(world.me.weapon.def.id).toBe("fists");
+    expect(pocketOf(world.me)).toBe(0);
   });
 
-  it("se lance, attire celui qui l'entend, et ne blesse personne", () => {
+  it("assomment d'un coup en pleine tête, de dos comme de face", () => {
+    for (const side of [1, -1] as const) {
+      const { punch, first, kinds, stealth, world } = near(side);
+      punch(HEAD);
+      expect(first.fighter.asleep).toBe(true);
+      expect(first.nap).toBeGreaterThan(STEALTH.nap - 1);
+      expect(kinds()).toContain("knock");
+      expect(stealth.run.knocks).toBe(1);
+      expect(stealth.run.kills).toBe(0);
+      expect(world.drill!.score).toBe(1000);
+    }
+  });
+
+  it("de face, il a le temps de vous voir si l'on traîne", () => {
+    const { run, first, punch, stealth, world } = near(-1);
+    world.me.safe = 99;
+    run(GUARD.radio + 0.9);
+    expect(stealth.run.alarms).toBe(1);
+    // (trop tard pour l'alerte, pas pour lui)
+    punch(HEAD);
+    expect(first.fighter.asleep).toBe(true);
+  });
+
+  it("dans un casque, ne font que l'enlever", () => {
+    const { punch, first, kinds } = near(1, {
+      watch: { ...base.watch, helmets: [0] },
+    });
+    punch(HEAD);
+    expect(kinds()).toContain("helmet");
+    expect(first.helmet).toBe(false);
+    expect(first.fighter.alive).toBe(true);
+    expect(first.fighter.health).toBe(100);
+    expect(first.mood).toBe("alert");
+    punch(HEAD);
+    expect(first.fighter.asleep).toBe(true);
+  });
+
+  it("ailleurs, font mal et le préviennent ; à bout, il dort, il ne meurt pas", () => {
+    const { punch, first, kinds, stealth } = near(1);
+    punch(1.15);
+    expect(first.fighter.alive).toBe(true);
+    expect(first.fighter.health).toBeLessThan(100);
+    expect(first.mood).toBe("alert");
+    first.fighter.health = 1;
+    punch(1.15);
+    expect(first.fighter.asleep).toBe(true);
+    expect(kinds()).toContain("knock");
+    expect(stealth.run.kills).toBe(0);
+  });
+});
+
+describe("une canette", () => {
+  it("se ramasse, deux au plus, sans quitter ses poings", () => {
+    const { world, put, run, stealth } = stage({
+      cans: [at(-18, -5), at(-15, -5), at(-12, -5)],
+    });
+    const { me } = world;
+    put(-18, -5);
+    run(DT);
+    expect(pocketOf(me)).toBe(1);
+    put(-15, -5);
+    run(DT);
+    expect(pocketOf(me)).toBe(2);
+    put(-12, -5);
+    run(DT);
+    expect(pocketOf(me)).toBe(2);
+    expect(stealth.cans.map(({ taken }) => taken)).toEqual([true, true, false]);
+    expect(me.weapon.def.id).toBe("fists");
+  });
+
+  it("sort de la poche à la demande, et y retourne", () => {
+    const { world, put, run } = stage();
+    const { me } = world;
+    // (rien à sortir)
+    run(DT, { reload: true });
+    expect(me.weapon.def.id).toBe("fists");
+    put(-18, -5);
+    run(DT);
+    // (changer d'arme ne la propose pas)
+    run(DT, { swap: true });
+    expect(me.weapon.def.id).toBe("fists");
+    run(DT, { reload: true });
+    expect(me.weapon.def.id).toBe("can");
+    run(DT, { reload: true });
+    expect(me.weapon.def.id).toBe("fists");
+    expect(pocketOf(me)).toBe(1);
+  });
+
+  it("se lance, attire celui qui l'entend, ne blesse personne, et rend les poings", () => {
     const { world, put, run, first, until, kinds } = stage();
+    put(-18, -5);
+    run(DT);
+    run(DT, { reload: true });
     put(-18, 5, -Math.PI / 2);
-    run(0.5, { fire: true });
+    run(0.9, { fire: true });
     run(DT);
     expect(kinds()).toContain("loose");
     until(() => kinds().includes("strike"), 3);
     run(DT);
     expect(first.mood).toBe("curious");
     expect(first.fighter.health).toBe(100);
-    expect(world.me.weapon.ammo + world.me.weapon.spare).toBe(0);
-    // (les mains vides : ni poêle, ni clic)
-    run(1, { fire: true });
-    expect(world.me.weapon.def.id).toBe("can");
+    run(0.5);
+    expect(pocketOf(world.me)).toBe(0);
+    expect(world.me.weapon.def.id).toBe("fists");
     expect(kinds()).not.toContain("click");
+  });
+
+  it("la deuxième reste en poche après la première", () => {
+    const { world, put, run } = stage({ cans: [at(-18, -5), at(-15, -5)] });
+    for (const x of [-18, -15]) {
+      put(x, -5);
+      run(DT);
+    }
+    for (const left of [1, 0]) {
+      run(DT, { reload: true });
+      run(0.9, { fire: true });
+      run(1);
+      expect(pocketOf(world.me)).toBe(left);
+      expect(world.me.weapon.def.id).toBe("fists");
+    }
   });
 });
 
@@ -396,17 +517,12 @@ describe("le pistolet silencieux", () => {
     const { me } = world;
     /** Vise cette hauteur de ce garde, et tire une fois */
     const shoot = (up: number, guard = first) => {
-      const { x, y, z } = guard.fighter.body;
-      const [dx, dz] = [x - me.body.x, z - me.body.z];
-      const yaw = Math.atan2(-dx, -dz);
-      const high = y + up - eyeHeight(me.body) - me.body.y;
-      const pitch = Math.atan2(high, Math.hypot(dx, dz));
-      run(DT, { yaw, pitch, fire: true });
-      run(0.3, { yaw, pitch });
+      const look = aimAt(me, guard, up);
+      run(DT, { ...look, fire: true });
+      run(0.3, look);
     };
     return { ...it, me, shoot };
   }
-  const HEAD = 1.7;
 
   it("se trouve en route, avec trois balles, et n'est qu'à vous", () => {
     const { me, world } = armed();
@@ -476,24 +592,29 @@ describe("le pistolet silencieux", () => {
     expect(first.fighter.alive).toBe(false);
   });
 
-  it("vide, rend les canettes ; et l'on change d'arme à volonté", () => {
+  it("vide, rend les poings ; et l'on change d'arme à volonté", () => {
     const { me, run, put, shoot } = armed();
     run(DT, { swap: true });
-    expect(me.weapon.def.id).toBe("can");
+    expect(me.weapon.def.id).toBe("fists");
     run(1);
     run(DT, { swap: true });
     expect(me.weapon.def.id).toBe("silenced");
     run(1);
-    // (on ramasse aussi des canettes le pistolet en main)
+    // (on ramasse aussi des canettes le pistolet en main, et on le retrouve après)
     put(-18, -5);
     run(DT);
-    expect(me.bag.find(({ def }) => def.id === "can")!.spare).toBe(1);
+    expect(pocketOf(me)).toBe(1);
+    run(DT, { reload: true });
+    expect(me.weapon.def.id).toBe("can");
+    run(0.9, { fire: true });
+    run(1);
+    expect(me.weapon.def.id).toBe("silenced");
     put(-16, 0);
     for (let i = 0; i < 3; i++) {
       shoot(3);
     }
     run(1);
-    expect(me.weapon.def.id).toBe("can");
+    expect(me.weapon.def.id).toBe("fists");
   });
 
   it("revient avec la partie, et les casques aussi", () => {
@@ -504,7 +625,7 @@ describe("le pistolet silencieux", () => {
     restart(world);
     expect(first.helmet).toBe(true);
     expect(first.fighter.stays).toBe(false);
-    expect(me.weapon.def.id).toBe("can");
+    expect(me.weapon.def.id).toBe("fists");
     expect(world.pickups.find(({ loot }) => !loot)!.wait).toBe(0);
   });
 });

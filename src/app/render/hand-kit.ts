@@ -11,7 +11,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { HandStyle } from "./hand-styles";
 
 /** Comment une main se tient, comme dans design/viewmodels/mains.py */
-export type HandPose = "Grip" | "Fore" | "Bow" | "Pinch";
+export type HandPose = "Fist" | "Grip" | "Fore" | "Bow" | "Pinch";
 /** Le modèle est peint sur ce gris : une couleur s'y pose en le compensant */
 const GREY = new Color("#bababa").r;
 /** Les régions, dans l'ordre des couleurs du modèle */

@@ -188,6 +188,8 @@ import {
   closed,
   createStealth,
   hearStealth,
+  drowse,
+  juggle,
   knock,
   HUSH,
   pierce,
@@ -245,7 +247,7 @@ import {
 } from "./screens";
 import { type Works, isLive } from "./works";
 import {
-  CAN,
+  FISTS,
   WeaponDef,
   damageAt,
   flightOf,
@@ -617,7 +619,7 @@ export function createWorld(arena: Room, options: WorldOptions = {}): World {
     options.camps,
   );
   const place = (i: number) => plan?.start ?? startOf(room, rules, seats[i]!);
-  const own = sneaky ? CAN : twists?.only ? ARMS[twists.only] : first;
+  const own = sneaky ? FISTS : twists?.only ? ARMS[twists.only] : first;
   const players = humans.map(({ name, cast, made = null, handicap }, i) => {
     const player = createFighter(i, name, cast, place(i), null, own);
     player.handicap = handicap ?? null;
@@ -1127,16 +1129,16 @@ function act(
   if ((!world.match || world.drill) && !weapon.def.lure) {
     weapon.spare = weapon.def.spare;
   }
-  if (dry(weapon) && weapon.def.lure) {
-    return;
-  }
-  if (dry(weapon) && weapon.wait === 0) {
-    // (en infiltration, il ne lui reste que ses canettes, même s'il n'en a plus)
-    const pocket = world.stealth && fighter === world.me && equip(fighter, CAN);
-    if (pocket) {
+  // (une canette à la fois : lancée, il reprend ce qu'il avait en main)
+  const thrown = weapon.def.lure && weapon.ammo === 0;
+  const pocket = world.stealth && fighter === world.me && wish.reload;
+  if (thrown ? weapon.wait === 0 : pocket) {
+    if (juggle(fighter)) {
       emit({ type: "swap", who: fighter });
       return;
     }
+  }
+  if (dry(weapon) && weapon.wait === 0 && !weapon.def.lure) {
     give(fighter, nextWeapon(fighter)?.def ?? LAST);
     emit({ type: "swap", who: fighter });
     return;
@@ -1160,7 +1162,8 @@ function act(
       ? BOOST.reload
       : BOOST.rapid
     : 1;
-  if (fire && !fighter.pressed && weapon.ammo === 0 && !weapon.def.melee) {
+  const empty = weapon.ammo === 0 && !weapon.def.melee && !weapon.def.lure;
+  if (fire && !fighter.pressed && empty) {
     emit({ type: "click", by: fighter });
   }
   fighter.pressed = fire;
@@ -1316,7 +1319,13 @@ export function hurt(
     emit({ type: "helmet", who, by });
     return;
   }
-  const health = lethal || pierced ? 0 : who.health - absorb(who, zone, force);
+  const health =
+    lethal || pierced === "kill" ? 0 : who.health - absorb(who, zone, force);
+  const stunned =
+    pierced === "sleep" || (!cause && health <= 0 && by.weapon.def.stuns);
+  if (stunned && drowse(world, who, by, emit)) {
+    return;
+  }
   const crush = cause === "crush";
   const burn = cause === "burn";
   const dead = wound(who, by, zone, side, health, !burn);

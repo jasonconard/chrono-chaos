@@ -167,9 +167,13 @@ Le poing américain s'arme en 0,5 s et son coup fort double les dégâts. Le cou
 
 Le micro s'arme en 0,55 s et son coup fort ne fait que 1,7 fois les dégâts, mais il part en larsen : tous ceux qui sont devant, jusqu'à 4,6 m et sans mur entre les deux, sont repoussés, sans être blessés par le bruit. Au bord d'un toit, c'est une arme.
 
+## Les poings
+
+Ils n'existent que dans l'infiltration (`FISTS`, `src/app/sim/weapon.ts`) : 14 dégâts, 28 en coup fort, 1,7 m. En pleine tête, ils assomment d'un coup ; dans un casque, ils le font seulement tomber. Ailleurs, ils préviennent le garde, et il finit par s'endormir : ils ne tuent jamais.
+
 ## La canette
 
-Elle n'existe que dans l'infiltration, et ne blesse personne : là où elle tombe, le bruit attire les gardes à moins de dix mètres. On en porte deux au plus. Modèle calculé dans `src/app/render/can-model.ts`.
+Ce n'est pas une arme mais un objet de poche : elle se ramasse, se sort avec la touche de recharge, et rend la main à ce qu'on tenait une fois lancée. Elle n'existe que dans l'infiltration, et ne blesse personne : là où elle tombe, le bruit attire les gardes à moins de dix mètres. On en porte deux au plus. Modèle calculé dans `src/app/render/can-model.ts`.
 
 ## Ajouter une arme
 
