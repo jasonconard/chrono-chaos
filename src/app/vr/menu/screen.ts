@@ -10,6 +10,7 @@ import {
 import {
   type Button,
   type Item,
+  type MedalSign,
   type Picture,
   SIZE,
   type Sheet,
@@ -27,6 +28,10 @@ const INK = {
   ...{ back: "#06101ef2", edge: "#2fdcff", plate: "#0d2336", dim: "#3b5266" },
   ...{ plain: "#ffffff", soft: "#a9c4d6", gold: "#ffc94d", alarm: "#ff8a7a" },
   ...{ lit: "#123f58", on: "#2fdcff", main: "#ff8b2b", dark: "#06101e" },
+} as const;
+const METAL = {
+  ...{ bronze: "#d9834a", silver: "#dfe9f0", gold: "#ffc94d" },
+  platinum: "#b8fff4",
 } as const;
 /** Coin coupé des boutons (px) */
 const CUT = 16;
@@ -146,6 +151,8 @@ export class Screen {
       this.button(item, lit);
     } else if (item.kind === "image") {
       this.picture(item);
+    } else if (item.kind === "medal") {
+      this.medal(item);
     } else {
       this.text(item);
     }
@@ -213,6 +220,28 @@ export class Screen {
     } else {
       this.write(label, room[0], middle + 2, room[1], size, color, align);
     }
+  }
+
+  /** Un disque et son bord ; pas encore gagnée, un simple cercle */
+  private medal({ at, medal }: MedalSign): void {
+    const { pen } = this;
+    const [x, y] = [at.x + at.w / 2, at.y + at.h / 2];
+    const r = Math.min(at.w, at.h) * 0.32;
+    const disc = (radius: number) => {
+      pen.beginPath();
+      pen.arc(x, y, radius, 0, 2 * Math.PI);
+    };
+    pen.lineWidth = Math.max(3, r * 0.14);
+    disc(r);
+    if (medal) {
+      pen.fillStyle = METAL[medal];
+      pen.fill();
+      pen.strokeStyle = INK.dark;
+      disc(r * 0.72);
+    } else {
+      pen.strokeStyle = INK.dim;
+    }
+    pen.stroke();
   }
 
   private text({ at, text, size = 30, tone = "plain", align }: Text): void {

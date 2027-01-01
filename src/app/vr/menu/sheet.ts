@@ -1,3 +1,5 @@
+import type { Medal } from "../../game/medals";
+
 /** Une page de menu, dite sans rien dessiner : des textes, des images et des boutons */
 export const SIZE = { w: 1280, h: 800 } as const;
 
@@ -43,7 +45,13 @@ export interface Picture extends Base {
   readonly face?: boolean;
 }
 
-export type Item = Button | Text | Picture;
+/** Une médaille ; nulle : sa place, vide */
+export interface MedalSign extends Base {
+  readonly kind: "medal";
+  readonly medal: Medal | null;
+}
+
+export type Item = Button | Text | Picture | MedalSign;
 
 export interface Sheet {
   readonly title: string;
@@ -124,4 +132,7 @@ export function buttonAt(
 
 /** Deux pages qui s'écrivent pareil n'ont pas à être redessinées */
 export const faceOf = ({ title, items }: Sheet): string =>
-  JSON.stringify([title, items]);
+  JSON.stringify([title, items], (key, value: unknown) =>
+    // (la vignette d'une carte à soi est l'image elle-même : sa fin suffit)
+    key === "image" && typeof value === "string" ? value.slice(-48) : value,
+  );

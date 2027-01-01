@@ -1,6 +1,17 @@
 import { signal } from "@angular/core";
 import { loadLoadout, saveLoadout } from "../../game/loadout";
-import { advised, loadRules } from "../../game/match-rules";
+import { SAMPLES } from "../../craft/samples";
+import { modesOf } from "../../craft/modes";
+import { type Result, isOpen } from "../../game/ligue";
+import type { SavedMap } from "../../game/map-shelf";
+import {
+  FAMILIES,
+  FAMILY_NAMES,
+  TRIALS,
+  isLeague,
+  trialsOf,
+} from "../../game/trials";
+import { advised, loadRules, saveRules } from "../../game/match-rules";
 import { myName } from "../../game/my-name";
 import { loadSettings } from "../../game/settings";
 import type { Lobby } from "../../net/online.service";
@@ -9,7 +20,17 @@ import { MOST_BOTS, PREFS, type VrPrefs } from "../prefs";
 import { type Desk, type Launch, Menu, type Playing, soloRules } from "./menu";
 import { type Button, SIZE, buttonAt } from "./sheet";
 
-const setup = (playing: Playing | null = null) => {
+const trial = TRIALS[0]!;
+const outcome = { won: true, score: 1 };
+const own = (more: Partial<SavedMap> = {}): SavedMap => ({
+  ...{ id: "carte1", name: "Le Bar", plan: SAMPLES.moyenne, photo: "" },
+  ...{ touched: 0, before: null, ...more },
+});
+
+const setup = (
+  playing: Playing | null = null,
+  maps: readonly SavedMap[] | null = [own()],
+) => {
   const lobby = signal<Lobby>({ step: "idle", trouble: null });
   let prefs: VrPrefs = PREFS;
   const launched: Launch[] = [];
@@ -21,6 +42,7 @@ const setup = (playing: Playing | null = null) => {
   };
   const desk = {
     ...{ online, playing: () => playing, prefs: () => prefs },
+    maps: () => maps,
     tune: (next: VrPrefs) => (prefs = next),
     launch: (what: Launch) => launched.push(what),
     ...{ resume: vi.fn(), again: vi.fn(), quit: vi.fn(), exit: vi.fn() },
@@ -65,15 +87,20 @@ describe("les menus du casque", () => {
       feats: [],
     })) as never;
     const pages = [
+      ...(["league", "family", "trial", "maps", "map"] as const),
       ...(["home", "solo", "arms", "cast", "visits", "comfort"] as const),
       ...(["online", "join", "name", "pause", "over", "failed"] as const),
       ...(["lobby", "wish"] as const),
     ];
     for (const page of pages) {
       const playing = { online: false, host: true, match: true, ranks };
-      const { menu, buttons, lobby } = setup(playing);
+      const { menu, buttons, lobby, press } = setup(playing);
       if (page === "lobby" || page === "wish") {
         lobby.set(room(true, [seat("A"), seat("B"), seat("C"), seat("D")]));
+      }
+      if (page === "map") {
+        menu.go("maps");
+        press("Le Bar");
       }
       menu.go(page);
       const sheet = menu.sheet();
@@ -205,5 +232,105 @@ describe("les menus du casque", () => {
     expect(names({})).not.toContain("Recommencer");
     expect(names({ host: true })).toContain("Recommencer");
     expect(names({ online: false, host: true })).toContain("Menu principal");
+  });
+
+  it("chaque famille tient dans le panneau, et mène à ses épreuves", () => {
+    for (const family of FAMILIES) {
+      const { menu, press, launched, buttons } = setup();
+      press("Ligue et défis");
+      press(`${isLeague(family) ? "Ligue " : ""}${FAMILY_NAMES[family]}`);
+      expect(menu.page).toBe("family");
+      for (const { at } of buttons()) {
+        expect(at.y + at.h, family).toBeLessThanOrEqual(SIZE.h);
+      }
+      const [first] = trialsOf(family);
+      press(first!.name);
+      if (isOpen(first!)) {
+        press("Jouer");
+        expect(launched).toEqual([{ kind: "trial", trial: first }]);
+      } else {
+        expect(buttons().find(({ label }) => label === "Fermée")!.off).toBe(
+          true,
+        );
+      }
+      // (la partie quittée, on retrouve la fiche)
+      menu.go("home");
+      if (launched.length) {
+        menu.land();
+        expect(menu.page).toBe("trial");
+      }
+    }
+  });
+
+  it("la fin d'une épreuve : médaille, récompense, puis la suivante", () => {
+    const result: Result = {
+      ...{ ...outcome, medal: "silver", best: 1, record: false },
+      ...{ better: true, unlocked: true, opened: null },
+    };
+    const all = { online: false, host: true, match: true, ranks: [] };
+    const { menu, press, texts, desk } = setup({ ...all, trial, result });
+    menu.go("over");
+    expect(menu.sheet().title).toBe("Médaille : Argent");
+    expect(texts().join()).toContain("Débloqué");
+    press("Rejouer");
+    expect(desk.again).toHaveBeenCalled();
+    press("Épreuve suivante");
+    expect(desk.quit).toHaveBeenCalled();
+    expect(menu.page).toBe("trial");
+    expect(menu.sheet().title).toBe(TRIALS[1]!.name);
+  });
+
+  it("n'annonce jamais la médaille secrète", () => {
+    const { menu, texts, press } = setup();
+    const all = { online: false, host: true, match: true, ranks: [] };
+    press("Ligue et défis");
+    press("Ligue Amateur");
+    press(trial.name);
+    expect(texts().join()).not.toContain("Platine");
+    for (const medal of ["bronze", "silver", "gold"] as const) {
+      const result: Result = {
+        ...{ ...outcome, medal, best: 1, record: false },
+        ...{ better: true, unlocked: false, opened: null },
+      };
+      const end = setup({ ...all, trial, result });
+      end.menu.go("over");
+      expect(end.texts().join()).not.toContain("Platine");
+    }
+    expect(menu.page).toBe("trial");
+  });
+
+  it("lancent une de ses cartes, dans un mode qu'elle permet", () => {
+    saveRules(advised("horde"));
+    const { menu, press, launched } = setup();
+    press("Vos cartes");
+    press("Le Bar");
+    const before = loadRules().mode;
+    press("›");
+    expect(loadRules().mode).not.toBe(before);
+    expect(modesOf(SAMPLES.moyenne)).toContain(loadRules().mode);
+    press("Jouer contre des bots");
+    expect(launched).toEqual([{ kind: "own", id: "carte1", quest: false }]);
+    expect(menu.back()).toBe(true);
+    expect(menu.page).toBe("maps");
+  });
+
+  it("rangent ses cartes par pages, et ferment celles qui sont illisibles", () => {
+    const many = Array.from({ length: 8 }, (_, i) =>
+      own({
+        id: `c${i}`,
+        name: `Carte ${i}`,
+        plan: i ? SAMPLES.moyenne : null,
+      }),
+    );
+    const { press, buttons, texts } = setup(null, many);
+    press("Vos cartes");
+    expect(buttons()[0]!.off).toBe(true);
+    press("›");
+    press("›");
+    expect(texts()).toContain("2 sur 2");
+    expect(buttons()[0]!.label).toBe("Carte 6");
+    const none = setup(null, []);
+    none.press("Vos cartes");
+    expect(none.texts().join()).toContain("Aucune carte");
   });
 });

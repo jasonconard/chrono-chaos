@@ -19,8 +19,9 @@ import type { FrameStats } from "../../game/frame-stats";
 import { type Craft, knownSample, openCraft } from "../../game/craft";
 import type { Pose } from "../../game/walker";
 import { INVENTOR } from "../../game/inventor";
-import { type MapQuest, isDone, questOf } from "../../game/map-quests";
-import { type Score, noted, scoresOf } from "../../game/map-scores";
+import { type KeptScore, keepScore } from "../../game/keep-score";
+import { type MapQuest, questOf } from "../../game/map-quests";
+import { type Score, scoresOf } from "../../game/map-scores";
 import { SHELF, newMapId } from "../../game/map-shelf";
 import { type FieldNote, FieldNotes, whereOf } from "../../game/field-notes";
 import { GameRuntime } from "../../game/game-runtime";
@@ -58,12 +59,8 @@ import { TouchPadComponent } from "../../hud/touch-pad.component";
 import { TrialOverComponent } from "../../hud/trial-over.component";
 import { WeaponHudComponent } from "../../hud/weapon-hud.component";
 
-/** Le score d'un défi, gardé avec la carte */
-interface Noted {
+interface Noted extends KeptScore {
   readonly outcome: Outcome;
-  readonly record: boolean;
-  readonly best: number | null;
-  readonly kept: boolean;
 }
 
 /** Une carte ouverte, et où l'on s'y tient */
@@ -302,16 +299,9 @@ export class PlayComponent {
   private async note(outcome: Outcome) {
     const id = this.carte()!;
     const quest = this.quest()!;
-    // (relue : elle a pu changer dans un autre onglet)
-    const map = await this.shelf.find(id);
-    const { map: next, record } =
-      map && isDone(quest, outcome)
-        ? noted(map, outcome.score)
-        : { map, record: false };
-    const kept = !record || (await this.shelf.put(next!));
+    const score = await keepScore(this.shelf, id, quest, outcome);
     if (outcome === this.tried()) {
-      const best = (next && scoresOf(next)?.mine) ?? null;
-      this.noted.set({ outcome, record, best, kept });
+      this.noted.set({ outcome, ...score });
     }
   }
 

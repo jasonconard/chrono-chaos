@@ -9,9 +9,7 @@ import { Router, RouterLink } from "@angular/router";
 import { findCreation } from "../../game/creations";
 import { isOpen, isWon, loadProgress, missing } from "../../game/ligue";
 import { loadLoadout } from "../../game/loadout";
-import { clock } from "../../game/hud-state";
-import { WEAPON_NAMES } from "../../game/weapon-names";
-import { MODE_NAMES, summary } from "../../game/match-rules";
+import { aboutTrial, several, whyShut } from "../../game/ligue-words";
 import {
   MEDAL_NAMES,
   Medal,
@@ -43,8 +41,6 @@ import { MAPS } from "../../sim/maps";
 
 /** Celles qu'on annonce : le reste est une affaire entre le jeu et le joueur */
 const SHOWN = ["bronze", "silver", "gold"] as const satisfies readonly Medal[];
-
-const several = (n: number) => `${n} médaille${n > 1 ? "s" : ""}`;
 
 /** Les ligues et les défis, l'épreuve choisie, et de quoi la jouer */
 @Component({
@@ -122,7 +118,7 @@ export class LigueComponent {
     const best = this.progress[trial.id]?.best;
     return {
       ...{ trial, open, won: isWon(trial, this.progress) },
-      about: this.aboutOf(trial),
+      about: aboutTrial(trial),
       best: best === undefined ? null : sayScore(trial.measure, best),
       // (tout est atteint : la médaille qu'on a prend la place de l'or)
       goals: SHOWN.map((one) => ({
@@ -130,7 +126,7 @@ export class LigueComponent {
         line: goalOf(trial, one),
         done: rankOf(medal) >= rankOf(one),
       })),
-      why: open ? null : this.whyShut(trial),
+      why: open ? null : whyShut(trial, this.progress, this.settings),
     };
   });
   private readonly router = inject(Router);
@@ -183,28 +179,6 @@ export class LigueComponent {
       (id) => !missing(id, this.progress, { ...this.settings, unlock: false }),
     );
     return open.at(-1)!;
-  }
-
-  private aboutOf({ rules, map, drill, set }: Trial): string {
-    if (rules.time === Infinity) {
-      return `${MAPS[map].name}. Seul contre ${rules.bots} gardes, à mains nues`;
-    }
-    if (drill) {
-      const arm = WEAPON_NAMES[set[0]!];
-      return `${MAPS[map].name}. Seul, ${clock(rules.time)} au plus. ${arm}`;
-    }
-    return `${MAPS[map].name}. ${MODE_NAMES[rules.mode]} : ${summary(rules)}`;
-  }
-
-  private whyShut(trial: Trial): string {
-    if (isLeague(trial.family)) {
-      const lacking = missing(trial.family, this.progress, this.settings);
-      const before = LEAGUES[LEAGUES.indexOf(trial.family as "pro") - 1]!;
-      return `Encore ${several(lacking)} en ligue ${FAMILY_NAMES[before]}`;
-    }
-    const all = trialsOf(trial.family);
-    const before = all[all.indexOf(trial) - 1]!;
-    return `D’abord une médaille dans «\u00a0${before.name}\u00a0»`;
   }
 
   private player() {

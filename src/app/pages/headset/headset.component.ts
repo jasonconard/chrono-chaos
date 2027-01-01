@@ -14,6 +14,7 @@ import {
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
 import { loadLoadout, saveLoadout } from "../../game/loadout";
+import { SHELF } from "../../game/map-shelf";
 import { OnlineService } from "../../net/online.service";
 import { MenuMusic } from "../../shared/menu-music";
 import { UiFeel } from "../../shared/ui-feel";
@@ -66,6 +67,7 @@ export class HeadsetComponent {
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
   private readonly online = inject(OnlineService);
+  private readonly shelf = inject(SHELF);
   private readonly music = inject(MenuMusic);
   private readonly feel = inject(UiFeel);
   private shell: Shell | null = null;
@@ -102,6 +104,7 @@ export class HeadsetComponent {
       const shell = await Shell.create({
         canvas: this.canvas().nativeElement,
         online: this.online,
+        shelf: this.shelf,
         music: (on) => this.music.wear(on),
         cue: (name) => this.feel.play(name),
         report: (report) => this.report.set(report),

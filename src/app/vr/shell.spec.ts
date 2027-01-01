@@ -1,3 +1,4 @@
+import { MemoryShelf } from "../game/map-shelf";
 import type { CreatedRenderer } from "../render/renderer-factory";
 import { Shell, type ShellParts } from "./shell";
 
@@ -36,6 +37,7 @@ describe("l'entrée dans le casque", () => {
       { renderer: { xr }, api: "webgl2" } as unknown as CreatedRenderer,
       {
         ...{ music, cue: () => undefined, report: () => undefined },
+        shelf: new MemoryShelf(),
         online: { lobby: () => ({ step: "idle", trouble: null }) },
       } as unknown as ShellParts,
     );

@@ -1,4 +1,10 @@
 import { openCraft } from "../game/craft";
+import type { HudState } from "../game/hud-state";
+import { type KeptScore, keepScore } from "../game/keep-score";
+import { type MapQuest, questOf } from "../game/map-quests";
+import { scoresOf } from "../game/map-scores";
+import type { SavedMap, Shelf } from "../game/map-shelf";
+import type { Outcome } from "../game/medals";
 import { GameRuntime, type RuntimeOptions } from "../game/game-runtime";
 import { loadLoadout } from "../game/loadout";
 import { loadRules } from "../game/match-rules";
@@ -16,6 +22,7 @@ import { Den } from "./den";
 import { Headset, RATE } from "./headset";
 import type { Report } from "./measures";
 import { type Launch, Menu, type Playing, soloRules } from "./menu/menu";
+import { ownRules } from "./menu/own-maps";
 import { Pointer } from "./menu/pointer";
 import { Screen } from "./menu/screen";
 import { type VrPrefs, loadPrefs, savePrefs } from "./prefs";
@@ -35,6 +42,8 @@ export interface ShellParts {
   /** La musique des menus */
   music(on: boolean): void;
   cue(name: Cue): void;
+  /** Ses cartes, sur cet appareil */
+  readonly shelf: Shelf;
   /** Une partie ou une visite est finie : ce qu'elle a mesuré */
   report(report: Report): void;
 }
@@ -55,6 +64,14 @@ export class Shell {
   private runtime: GameRuntime | null = null;
   private headset: Headset | null = null;
   private party: Party | null = null;
+  /** Ce que montrerait l'écran : médaille à viser, infiltration, résultat */
+  private hud: HudState | null = null;
+  private maps: readonly SavedMap[] | null = null;
+  /** Le défi de sa carte en cours, et son score une fois comparé aux siens */
+  private quest: { readonly name: string; readonly goals: MapQuest } | null =
+    null;
+  private score: KeptScore | null = null;
+  private tried: Outcome | null = null;
   /** Ce qu'on vient de lancer seul, pour recommencer */
   private last: Launch | null = null;
   /** Change à chaque ouverture : un chargement dépassé s'arrête */
@@ -76,6 +93,7 @@ export class Shell {
       online: parts.online,
       playing: () => this.playing(),
       prefs: () => this.prefs,
+      maps: () => this.maps,
       tune: (prefs) => this.tune(prefs),
       launch: (what) => void this.launch(what),
       resume: () => this.ask(false),
@@ -116,6 +134,7 @@ export class Shell {
     session.addEventListener("visibilitychange", () =>
       this.runtime?.absent(session.visibilityState === "hidden"),
     );
+    this.menu.reset();
     this.home();
     xr.enabled = true;
     await xr.setSession(session as never);
@@ -166,7 +185,12 @@ export class Shell {
     }
     const { left, right } = wearer.hands;
     den.rig.add(left, right, screen.mesh, pointer.root);
-    this.menu.go(step === "lobby" ? "lobby" : "home");
+    if (step === "lobby") {
+      this.menu.go("lobby");
+    } else {
+      this.menu.land();
+    }
+    void this.parts.shelf.all().then((maps) => (this.maps = maps), nothing);
     this.ask(true);
     this.parts.music(true);
   }
@@ -198,7 +222,7 @@ export class Shell {
       // (three s'est arrêté au milieu d'une image : il dessinait peut-être une ombre)
       this.gpu.renderer.setRenderTarget(null);
       this.quit();
-      if (this.menu.page === "home") {
+      if (this.menu.page !== "lobby") {
         this.menu.go("failed");
       }
     }
@@ -219,6 +243,7 @@ export class Shell {
       this.quit();
       return;
     }
+    this.note();
     const over = runtime.ended !== null;
     this.since = over ? this.since + dt : 0;
     if (this.since > SAVOUR && menu.page !== "over") {
@@ -227,6 +252,23 @@ export class Shell {
     } else if (!over && this.open && menu.page === "over") {
       // (l'hôte a relancé)
       this.ask(false);
+    }
+  }
+
+  /** Le défi de sa carte est fini : son score se garde avec elle */
+  private note(): void {
+    const tried = this.hud?.tried ?? null;
+    if (tried === this.tried) {
+      return;
+    }
+    this.tried = tried;
+    this.score = null;
+    const { last, quest, parts } = this;
+    if (tried && quest && last?.kind === "own") {
+      void keepScore(parts.shelf, last.id, quest.goals, tried).then(
+        (score) => (this.score = tried === this.tried ? score : this.score),
+        nothing,
+      );
     }
   }
 
@@ -280,9 +322,12 @@ export class Shell {
   }
 
   private playing(): Playing | null {
-    const { runtime, party } = this;
+    const { runtime, party, last, hud, quest, score } = this;
     return (
       runtime && {
+        trial: last?.kind === "trial" ? last.trial : null,
+        ...{ result: hud?.result, tale: hud?.tale },
+        ...{ quest, tried: hud?.tried, score },
         ...{ online: party !== null, host: party?.host ?? true },
         ...{ match: runtime.mode !== null, ranks: runtime.ended },
       }
@@ -300,33 +345,66 @@ export class Shell {
   }
 
   private async launch(what: Launch): Promise<void> {
-    const range = what.kind === "range";
-    const visit = what.kind === "visit" ? what.map : null;
     const loadout = loadLoadout();
-    const rules = soloRules(loadRules(), loadout.map, this.prefs);
     this.last = what;
-    await this.start(null, () => ({
-      ...{ party: null, craft: null, visit },
-      loadout: range ? { ...loadout, set: DEFAULT_SET } : loadout,
-      rules: range || visit ? null : rules,
-    }));
+    await this.start(null, async () => {
+      const alone = { party: null, craft: null, visit: null, rules: null };
+      const plain = { ...alone, loadout, trial: null, quest: null };
+      switch (what.kind) {
+        case "range":
+          return { ...plain, loadout: { ...loadout, set: DEFAULT_SET } };
+        case "visit":
+          return { ...plain, visit: what.map };
+        case "trial":
+          return { ...plain, trial: what.trial };
+        case "own":
+          return { ...plain, ...(await this.own(what.id, what.quest)) };
+        case "solo":
+          return {
+            ...plain,
+            rules: soloRules(loadRules(), loadout.map, this.prefs),
+          };
+      }
+    });
+  }
+
+  /** Une de ses cartes, contre des bots ou avec son défi */
+  private async own(
+    id: string,
+    wanted: boolean,
+  ): Promise<Pick<RuntimeOptions, "craft" | "quest" | "rules">> {
+    const map = await this.parts.shelf.find(id);
+    const craft = map?.plan ? openCraft(id, map.plan) : null;
+    if (!map || !craft?.plan.spawns.length) {
+      throw new Error(`Carte introuvable ou vide : ${id}`);
+    }
+    const quest = wanted ? questOf(craft, scoresOf(map)?.rival ?? null) : null;
+    this.quest = quest && { name: map.name, goals: quest };
+    return {
+      craft,
+      quest,
+      rules: ownRules(loadRules(), craft.plan, this.prefs),
+    };
   }
 
   /** La partie que l'hôte vient de lancer : la même session, un autre monde */
   private async join(party: Party): Promise<void> {
     const { parcel } = party;
     this.last = null;
-    await this.start(party, () => ({
+    await this.start(party, async () => ({
       ...{ party, visit: null, rules: null, loadout: loadLoadout() },
+      ...{ trial: null, quest: null },
       craft: parcel && openCraft(parcel.key, parcel.plan),
     }));
   }
 
   private async start(
     party: Party | null,
-    choose: () => Pick<
-      RuntimeOptions,
-      "party" | "craft" | "visit" | "loadout" | "rules"
+    choose: () => Promise<
+      Pick<
+        RuntimeOptions,
+        "party" | "craft" | "visit" | "loadout" | "rules" | "trial" | "quest"
+      >
     >,
   ): Promise<void> {
     const { canvas, online } = this.parts;
@@ -341,13 +419,23 @@ export class Shell {
       if (late()) {
         return;
       }
+      const chosen = await choose();
+      if (late()) {
+        return;
+      }
+      const { kind } = this.last ?? {};
       const runtime = await GameRuntime.start({
         ...{ canvas, surface: canvas, headset: this.gpu, forceWebGL: true },
-        ...{ settings: loadSettings(), trial: null, quest: null, free: null },
-        ...{ split: () => false, ...choose() },
+        ...{ settings: loadSettings(), free: null },
+        ...{ split: () => false, ...chosen },
         // (comme à l'écran : une partie compte, ni une visite ni l'entraînement)
-        counts: party !== null || this.last?.kind === "solo",
-        ...{ onStats: nothing, onHud: nothing, onStick: nothing },
+        counts: party !== null || (kind !== "visit" && kind !== "range"),
+        ...{ onStats: nothing, onStick: nothing },
+        onHud: (hud) => {
+          if (!late()) {
+            this.hud = hud;
+          }
+        },
         ...{ onRadar: nothing, onWatch: nothing, onPress: nothing },
       });
       if (late()) {
@@ -384,6 +472,7 @@ export class Shell {
     this.headset = null;
     this.runtime = null;
     this.party = null;
+    this.hud = this.quest = this.score = this.tried = null;
     runtime?.dispose();
     party?.leave();
   }
