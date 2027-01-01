@@ -50,7 +50,7 @@ export const ERAS: readonly Era[] = [
   },
   {
     ...{ name: "Tokyo", title: "Karaoké-chō, Tokyo, la nuit" },
-    cast: ["jun", "reiko", "wasabi", "ponpon"],
+    cast: ["jun", "reiko", "wasabi", "ponpon", "kenji", "mika", "ronfle"],
   },
   {
     ...{ name: "Yōkai", title: "Yōkai du folklore japonais" },

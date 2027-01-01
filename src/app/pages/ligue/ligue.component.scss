@@ -1,7 +1,7 @@
 main {
   display: grid;
   grid-template:
-    auto minmax(0, 1.1fr) auto / clamp(190px, 23vw, 300px)
+    auto minmax(0, 1.1fr) auto / clamp(236px, 27vw, 350px)
     minmax(0, 1fr);
   gap: 10px 16px;
   overflow: hidden;
@@ -109,13 +109,19 @@ nav {
 
 .dares {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  // (trois, puis deux)
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 5px;
 
   button {
     --corner: 9px;
-    padding: 0 4px;
-    font-size: 0.88rem;
+    padding: 0 2px;
+    grid-column: span 2;
+    font-size: 0.8rem;
+
+    &:nth-child(n + 4) {
+      grid-column: span 3;
+    }
   }
 
   small {
@@ -168,6 +174,11 @@ nav {
 
   &.few button:nth-child(n + 4) {
     grid-column: span 6;
+  }
+
+  &.lone button {
+    grid-column: 1 / -1;
+    font-size: 1.1rem;
   }
 
   // (huit matchs : quatre et quatre)
@@ -276,6 +287,14 @@ li {
   }
 }
 
+// (un téléphone couché : le titre de la page dit déjà « Ligue »)
+@media (max-height: 400px) {
+  nav h2:first-child {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+
 @media (min-height: 560px) {
   main {
     grid-template-rows: auto minmax(0, 340px) auto;
@@ -322,7 +341,7 @@ li {
   }
 
   .dares button {
-    font-size: 1.1rem;
+    font-size: 1rem;
   }
 
   .dares small {

@@ -71,7 +71,8 @@ export const KARAOKE_STEALTH: StealthPlan = {
   // (la cour, sur le détour ; le bas de l'escalier de l'hôtel ; au-dessus du coffre)
   lenses: [
     lens([21.95, 2.9, -12, Math.PI / 2], [0.35, 2.75]),
-    lens([4.42, 2.7, 6.4, -Math.PI / 2], [-1.6, -2.75]),
+    // (elle regarde longtemps l'accueil : on a le temps de sortir des bains)
+    lens([4.42, 2.7, 6.4, -Math.PI / 2], [-0.9, -2.5]),
     lens([20.08, S + 2.4, 13.2, Math.PI / 2], [0.7, 2.45], S),
   ],
   stages: [
@@ -110,16 +111,16 @@ export const KARAOKE_STEALTH: StealthPlan = {
       // (derrière le comptoir : un œil sur l'entrée, puis le nez dans ses clés)
       [
         { x: 13.5, y: 0, z: 10.2, yaw: 0, wait: 4 },
-        { x: 12.7, y: 0, z: 10.4, yaw: Math.PI, wait: 9 },
+        { x: 12.7, y: 0, z: 10.4, yaw: Math.PI, wait: 12, rapt: true },
       ],
-      // (les deux suivants s'attardent dos au passage : c'est le moment)
+      // (les deux suivants s'attardent dos au passage, absorbés : c'est le moment)
       [
         ...round("17.6,13.2 11.6,13.2 11.6,16.6"),
-        { x: 17.6, y: 0, z: 16.6, yaw: -Math.PI / 2, wait: 8 },
+        { x: 17.6, y: 0, z: 16.6, yaw: -Math.PI / 2, wait: 12, rapt: true },
       ],
       [
         ...round("18.8,11.3", R),
-        { x: 18.8, y: R, z: 6.6, yaw: -Math.PI / 2, wait: 8 },
+        { x: 18.8, y: R, z: 6.6, yaw: -Math.PI / 2, wait: 8, rapt: true },
         ...round("9.4,6.6 9.4,11.3", R),
       ],
       round("16.4,14.2 10,14.2 10,7 18.6,7 18.6,10.2", S),

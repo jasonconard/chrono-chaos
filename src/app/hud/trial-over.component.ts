@@ -81,17 +81,25 @@ const still = () =>
           }
         </p>
         @if (tale(); as tale) {
-          <table>
-            <tbody>
-              @for (cost of tale.costs; track cost.name) {
-                <tr [class.free]="!cost.lost">
-                  <th scope="row">{{ cost.name }}</th>
-                  <td>{{ cost.count }}</td>
-                  <td>{{ cost.lost ? "−" + cost.lost : "0" }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <div class="bill">
+            <table>
+              <tbody>
+                @for (cost of tale.costs; track cost.name) {
+                  <tr [class.free]="!cost.lost">
+                    <th scope="row">{{ cost.name }}</th>
+                    <td>{{ cost.count }}</td>
+                    <td>{{ cost.lost ? "−" + cost.lost : "0" }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (result().unlocked) {
+              <div class="cut won">
+                <app-reward [reward]="trial().reward" [won]="true" />
+                <strong>Débloqué !</strong>
+              </div>
+            }
+          </div>
         }
         @if (act() === "after") {
           <p class="line">

@@ -67,7 +67,9 @@ export class Troupe {
     world: World,
     arsenal: Arsenal,
   ): Promise<Troupe> {
-    const bodies = await Promise.all(rivals(world).map(loadBody));
+    const bodies = await Promise.all(
+      rivals(world).map((who) => loadBody(who, world.stealth !== null)),
+    );
     const troupe = new Troupe(stage, world, bodies, arsenal);
     if (world.match) {
       // (sans faire attendre le début de la partie)

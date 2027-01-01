@@ -141,11 +141,13 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
 - [ ] 4 bis. Le pistolet silencieux et les casques. Codés le 1er janvier 2027, à essayer. `HUSH` et `pierce` dans `sim/stealth.ts`, `render/headgear-view.ts`.
 - [x] 5. L'équipe de sécurité, casques compris : Kenji Fait-Sa-Ronde, Mika Halte-Là et le Chef Ronflemard. Images validées et modèles et sons en jeu le 1er janvier 2027.
   - Chacun à son poste (`lineup` dans `game/trials.ts`, dans l'ordre des rondes) : Kenji et Mika en alternance, Kenji casqué aux bains, le chef casqué au coffre.
-  - Ils sont dans `CAST`, mais pas dans `CASTS` : ni au choix, ni tirés au sort (`WATCHMEN`, `sim/cast.ts`). Les rendre jouables se décide à l'étape 6.
-  - Les corps sont exportés tête nue (`TETE=nue build.py`, puis `troupe.sh exporte`). Casquette et casques sont à part (`design/roster/coiffes.py`, `props/coiffes.glb`), posés sur la tête par le jeu : un casque touché tombe et reste par terre.
+  - Ils se jouent aussi partout depuis l'étape 6 (`WATCHMEN`, `sim/cast.ts`).
+  - Deux corps chacun : avec la casquette pour tous les autres modes (`build.py`, puis `troupe.sh exporte`), tête nue pour l'infiltration (`TETE=nue build.py`, même export, rangé dans `assets/cast/nue/`). Casquette et casques sont alors à part (`design/roster/coiffes.py`, `props/coiffes.glb`), posés sur la tête par le jeu : un casque touché tombe et reste par terre.
   - Bandes et lampes brillent un peu dans le noir (`luire`, `design/roster/vigiles.py`).
   - Leurs sons, choisis à l'oreille le 1er janvier 2027 : `tools/make-guards.mjs` les fabrique et range les préférés dans `assets/sounds/guards.mp3` (chargé dans l'infiltration seulement). `game/stealth-show.ts` décide qui parle et quand : doute, recherche, « Hé ! », radio, soupir, ronflement tant qu'il dort, réveil, et de temps en temps pendant la ronde. Leurs clés tintent un pas sur deux (`game/steps-show.ts`).
-- [ ] 6. Réglage de la difficulté, entrée dans les Défis, récompense à choisir.
+- [x] 6. Entrée dans les Défis, récompense et premier réglage, le 1er janvier 2027.
+  - Une famille « Infiltration », ouverte dès le début ; la médaille d'argent donne le Chef Ronflemard, Kenji et Mika sont libres.
+  - Les bains étaient trop durs : pendant leurs longs arrêts « dos au passage », les gardes balançaient encore la tête de 54° et voyaient la porte. Ils sont maintenant absorbés (`rapt`, `sim/guard.ts`), sauf après une alerte, et la caméra du pied de l'escalier regarde plus longtemps l'accueil. Reste à l'éprouver en jouant, comme la suite du trajet.
 
 ## À vérifier sur appareil
 

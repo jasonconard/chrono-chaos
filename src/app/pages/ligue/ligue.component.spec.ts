@@ -65,6 +65,16 @@ describe("l'écran « Ligue et défis »", () => {
     });
   });
 
+  it("ouvre l'infiltration dès le début, et cache le chef à gagner", async () => {
+    const { page, button } = await show({ famille: "stealth" });
+    expect(page.querySelectorAll(".tiles button")).toHaveLength(1);
+    const sheet = page.querySelector(".card")!.textContent;
+    expect(sheet).toContain("Seul contre 7 gardes, à mains nues");
+    expect(sheet).toContain("Mystère");
+    expect(sheet).not.toContain("Ronflemard");
+    expect(button("Jouer")).toBeDefined();
+  });
+
   it("dit ce qui manque pour ouvrir une ligue ou un défi", async () => {
     const pro = await show({ famille: "pro" });
     expect(pro.button("Jouer")).toBeUndefined();

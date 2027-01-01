@@ -77,6 +77,25 @@ describe("un garde", () => {
     expect(first.mood).toBe("calm");
   });
 
+  it("absorbé, il ne se retourne pas ; après une alerte, si", () => {
+    const widest = (rapt: boolean, wary: boolean) => {
+      const { first, run } = stage({
+        rounds: [[{ ...at(0, -6), yaw: 0, wait: 30, rapt }]],
+      });
+      first.wary = wary;
+      run(1.5);
+      let most = 0;
+      for (let t = 0; t < 1; t += 0.05) {
+        run(0.05);
+        most = Math.max(most, Math.abs(Math.sin(first.fighter.body.yaw)));
+      }
+      return most;
+    };
+    expect(widest(false, false)).toBeGreaterThan(0.7);
+    expect(widest(true, false)).toBeLessThan(0.25);
+    expect(widest(true, true)).toBeGreaterThan(0.7);
+  });
+
   it("donne l'alerte presque aussitôt si l'on est sous son nez", () => {
     const { first, put, until } = stage({ rounds: [post] });
     put(-4, -6);

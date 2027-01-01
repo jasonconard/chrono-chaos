@@ -42,7 +42,7 @@ Un tir par appui, ou à leur cadence si on tient.
 | <img src="../src/assets/menu/arms/acid.webp" height="34" alt=""> | **Glande à acide** | 34 | 2 / 4 | 0,26 s | 10 | 40 | 1,6 s | 60 m | Xzirr, Girolle, Hortense Croquetout |
 | <img src="../src/assets/menu/arms/umbrella.webp" height="34" alt=""> | **Parapluie-fusil** | 58 | 2 / 3 | 0,5 s | 5 | 20 | 1,6 s | 60 m | Miss Ada, Mademoiselle Suaire, Barbotin |
 | <img src="../src/assets/menu/arms/wand.webp" height="34" alt=""> | **Baguette magique** | 38 | 2 / 4 | 0,36 s | 8 | 32 | 1 s | 60 m | Rosa |
-| <img src="../src/assets/menu/arms/nine.webp" height="34" alt=""> | **Pistolet 9 mm** | 31 | 3 / 5 | 0,17 s | 15 | 60 | 1,3 s | 60 m | Jack Dalton |
+| <img src="../src/assets/menu/arms/nine.webp" height="34" alt=""> | **Pistolet 9 mm** | 31 | 3 / 5 | 0,17 s | 15 | 60 | 1,3 s | 60 m | Jack Dalton, Kenji Fait-Sa-Ronde |
 | <img src="../src/assets/menu/arms/ninepair.webp" height="34" alt=""> | **Pistolets 9 mm** | 31 | 3 / 5 | 0,1 s | 30 | 60 | 2 s | 60 m | — |
 | <img src="../src/assets/menu/arms/colt.webp" height="34" alt=""> | **Pistolet 1911** | 46 | 2 / 3 | 0,27 s | 7 | 28 | 1,3 s | 60 m | Sam Mallone, Honoré Ramier |
 
@@ -155,11 +155,11 @@ Ni munitions ni rechargement ; le coup balaie devant soi. Appui bref : coup norm
 | <img src="../src/assets/menu/arms/trident.webp" height="34" alt=""> | **Trident** | 70 | 126 | 1 / 2 | 1 / 1 | 0,6 s | 2,9 m | Tibère |
 | <img src="../src/assets/menu/arms/axe.webp" height="34" alt=""> | **Hache viking** | 85 | 153 | 1 / 2 | 1 / 1 | 0,68 s | 2,1 m | Sigrun, Enguerrand Coprin |
 | <img src="../src/assets/menu/arms/katana.webp" height="34" alt=""> | **Katana** | 65 | 117 | 2 / 2 | 1 / 2 | 0,42 s | 2,4 m | Goro |
-| <img src="../src/assets/menu/arms/bat.webp" height="34" alt=""> | **Batte** | 60 | 108 | 2 / 3 | 1 / 2 | 0,48 s | 2,1 m | Eddie |
+| <img src="../src/assets/menu/arms/bat.webp" height="34" alt=""> | **Batte** | 60 | 108 | 2 / 3 | 1 / 2 | 0,48 s | 2,1 m | Eddie, Mika Halte-Là |
 | <img src="../src/assets/menu/arms/guitar.webp" height="34" alt=""> | **Guitare** | 80 | 144 | 1 / 2 | 1 / 1 | 0,66 s | 2,2 m | Roxy Tonnerre, Franky Frisson |
 | <img src="../src/assets/menu/arms/pan.webp" height="34" alt=""> | **Poêle à frire** | 55 | 99 | 2 / 3 | 1 / 2 | 0,42 s | 1,9 m | Chef Gaston, Berthe Rogaton, Firmin 2000, Maître Wasabi |
 | <img src="../src/assets/menu/arms/hammer.webp" height="34" alt=""> | **Marteau à plasma** | 105 | 189 | 1 / 2 | 1 / 1 | 0,85 s | 2,3 m | Juno |
-| <img src="../src/assets/menu/arms/knuckles.webp" height="34" alt=""> | **Poing américain** | 42 | 84 | 2 / 3 | 1 / 2 | 0,24 s | 1,8 m | — |
+| <img src="../src/assets/menu/arms/knuckles.webp" height="34" alt=""> | **Poing américain** | 42 | 84 | 2 / 3 | 1 / 2 | 0,24 s | 1,8 m | Chef Ronflemard |
 | <img src="../src/assets/menu/arms/extinguisher.webp" height="34" alt=""> | **Extincteur** | 75 | 135 | 1 / 2 | 1 / 1 | 0,6 s | 2 m | Kévin Octet, Jun Toujours-Là |
 | <img src="../src/assets/menu/arms/mic.webp" height="34" alt=""> | **Micro de karaoké** | 40 | 68 | 2 / 4 | 1 / 2 | 0,27 s | 2 m | Reiko Décibel |
 

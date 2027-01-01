@@ -158,7 +158,8 @@ describe("une épreuve", () => {
           : trial.rules.bots;
       expect(fighters).toHaveLength(others + 1);
       expect(rules.mode).toBe(trial.rules.mode);
-      if (rules.mode !== "horde") {
+      // (les sept gardes ne sont que trois)
+      if (rules.mode !== "horde" && !trial.lineup) {
         expect(new Set(fighters.map((f) => f.cast)).size).toBe(fighters.length);
       }
     },

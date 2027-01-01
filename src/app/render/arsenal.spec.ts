@@ -1,6 +1,6 @@
 // @ts-expect-error (les types de Node ne sont pas installés)
 import { readFileSync } from "node:fs";
-import { CASTS, WATCHMEN } from "../sim/cast";
+import { CASTS } from "../sim/cast";
 import { WEAPONS } from "../sim/armory";
 import { SHAPES, modelOf } from "./arsenal";
 
@@ -24,7 +24,7 @@ it("a un modèle pour chaque arme, et un appui pour les armes longues", () => {
 });
 
 it("a un modèle et tous les gestes pour chaque personnage", () => {
-  for (const cast of [...CASTS, ...WATCHMEN]) {
+  for (const cast of CASTS) {
     const { nodes, animations = [] } = read(`cast/${cast}.glb`);
     const bones = nodes.map(({ name }) => name);
     expect(bones).toEqual(expect.arrayContaining(["weapon.R", "weapon.L"]));

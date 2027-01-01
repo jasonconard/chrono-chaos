@@ -39,6 +39,8 @@ export const GUARD = {
   rays: 51,
   /** Il tourne la tête (rad/s), et de combien il la balance en regardant autour (rad) */
   ...{ turn: 3.2, sweep: 0.95 },
+  /** Absorbé par ce qu'il fait, il ne la bouge presque pas (rad) */
+  rapt: 0.2,
 } as const;
 
 /** Tranquille, intrigué, en recherche, en alerte */
@@ -55,6 +57,8 @@ export interface Stop extends Place {
   readonly yaw?: number;
   /** Il s'y attarde plus que d'habitude (s) */
   readonly wait?: number;
+  /** Absorbé (ses clés, l'eau des bains) : il ne regarde pas autour de lui */
+  readonly rapt?: boolean;
 }
 
 /** Une ronde : ses arrêts, qu'il refait en boucle */
@@ -93,6 +97,8 @@ export interface Guard {
   /** Arrêté, il regarde autour de ce côté (rad), encore un moment (s) */
   facing: number;
   linger: number;
+  /** De combien il balance la tête, arrêté (rad) */
+  sweep: number;
   /** Il est allé voir sur place */
   checked: boolean;
   think: number;
@@ -113,7 +119,7 @@ export function createGuard(
     ...{ stirred: false, wary: false, radio: -1, nap: 0, found: false },
     ...{ helmet: false, cone: new Float32Array(GUARD.rays) },
     ...{ goal: null, facing: fighter.body.yaw, linger: 0 },
-    checked: false,
+    ...{ checked: false, sweep: GUARD.sweep },
     // (chacun son tour)
     think: (at * 0.07) % GUARD.think,
     walk: createBrain(rng),
@@ -127,7 +133,7 @@ export function resetGuard(guard: Guard): void {
     ...{ leg: 0, mood: "calm", since: 0, gauge: 0, rate: 0 },
     ...{ unseen: Infinity, stirred: false, wary: false, radio: -1 },
     ...{ goal: null, facing: guard.fighter.body.yaw, linger: 0 },
-    ...{ checked: false, nap: 0, found: false },
+    ...{ checked: false, nap: 0, found: false, sweep: GUARD.sweep },
   });
 }
 
@@ -136,6 +142,7 @@ export function setMood(guard: Guard, mood: Mood): void {
   guard.since = 0;
   guard.goal = null;
   guard.linger = 0;
+  guard.sweep = GUARD.sweep;
   guard.checked = false;
   guard.walk.path.length = 0;
   if (mood === "calm") {
@@ -207,8 +214,8 @@ function turn(guard: Guard, yaw: number, dt: number, out: PlayerInput): void {
 
 /** Il regarde autour de lui, d'un côté puis de l'autre */
 function look(guard: Guard, dt: number, out: PlayerInput): void {
-  const { since, facing } = guard;
-  turn(guard, facing + Math.sin(since * 1.7) * GUARD.sweep, dt, out);
+  const { since, facing, sweep } = guard;
+  turn(guard, facing + Math.sin(since * 1.7) * sweep, dt, out);
 }
 
 /** Vrai quand il y est, ou qu'il ne peut pas y aller */
@@ -270,6 +277,8 @@ export function driveGuard(
       guard.leg = (guard.leg + 1) % round.length;
       guard.linger = wary ? GUARD.brisk : (stop.wait ?? GUARD.stop);
       guard.facing = stop.yaw ?? body.yaw;
+      // (après une alerte, plus rien ne l'absorbe)
+      guard.sweep = stop.rapt && !wary ? GUARD.rapt : GUARD.sweep;
     }
   } else if (mood === "curious") {
     if (guard.goal && guard.since < GUARD.stare) {

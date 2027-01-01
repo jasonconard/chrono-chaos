@@ -127,7 +127,7 @@ export const YOKAI: Readonly<Partial<Record<CastId, Yokai>>> = {
   ...{ rancune: "rancune", filandre: "filandre" },
 };
 
-/** La sécurité, dans l'infiltration seulement : ni au choix, ni tirée au sort */
+/** La sécurité de l'hôtel : elle garde le coffre dans l'infiltration, et se joue partout */
 export const WATCHMEN = [
   ...(["kenji", "mika", "ronfle"] as const),
 ] as const satisfies readonly CastId[];
@@ -136,9 +136,7 @@ export const isWatchman = (id: CastId): id is (typeof WATCHMEN)[number] =>
   onDuty.has(id);
 
 /** Tous ceux qu'on peut choisir */
-export const CASTS: readonly CastId[] = (Object.keys(CAST) as CastId[]).filter(
-  (id) => !onDuty.has(id),
-);
+export const CASTS = Object.keys(CAST) as readonly CastId[];
 
 /** Les personnages déjà morts. En ajouter un : une ligne ici. */
 export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {

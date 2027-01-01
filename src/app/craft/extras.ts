@@ -41,6 +41,7 @@ const TROUPE: Readonly<Partial<Record<CastId, readonly [number, number]>>> = {
   ...{ grabuge: [1.99, 9529], xzirr: [2.16, 5140], vrac: [2.13, 6864] },
   ...{ broutille: [1.83, 8218] },
   ...{ reiko: [2.02, 6341], ponpon: [2.02, 5112] },
+  ...{ kenji: [1.95, 6827], mika: [1.87, 7427] },
   ...{ personne: [1.93, 6816], pepin: [1.68, 4176] },
   ...{ glouglou: [1.79, 6086], etirette: [2, 8499] },
 };
@@ -49,6 +50,7 @@ export const PEOPLE: readonly CastId[] = CASTS.filter((id) => TROUPE[id]);
 const SHORT: Readonly<Partial<Record<CastId, string>>> = {
   ...{ margot: "Margot", johnny: "Johnny", grabuge: "Grabuge", vrac: "Vrac" },
   ...{ personne: "Personne", glouglou: "Glouglou", etirette: "Étirette" },
+  ...{ kenji: "Kenji", mika: "Mika" },
 };
 
 /** Ce qu'une personne occupe au sol : on ne passe pas à travers (m, depuis son milieu) */

@@ -186,6 +186,9 @@ export class LigueComponent {
   }
 
   private aboutOf({ rules, map, drill, set }: Trial): string {
+    if (rules.time === Infinity) {
+      return `${MAPS[map].name}. Seul contre ${rules.bots} gardes, à mains nues`;
+    }
     if (drill) {
       const arm = WEAPON_NAMES[set[0]!];
       return `${MAPS[map].name}. Seul, ${clock(rules.time)} au plus. ${arm}`;

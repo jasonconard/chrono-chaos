@@ -1,5 +1,5 @@
 import { CRIES, Clip, EFFECTS } from "./bank";
-import { CASTS, WATCHMEN } from "../sim/cast";
+import { CASTS } from "../sim/cast";
 import { other } from "./sounds";
 import { voiceOf } from "./voices";
 
@@ -40,7 +40,7 @@ describe("other", () => {
 
 describe("voix", () => {
   it("donne à chacun celle de son type, sans trop la déformer", () => {
-    for (const cast of [...CASTS, ...WATCHMEN]) {
+    for (const cast of CASTS) {
       const { hit, fall, pitch, groans } = voiceOf(cast);
       expect(hit.length).toBeGreaterThan(1);
       // (un mort-vivant n'a qu'un râle)

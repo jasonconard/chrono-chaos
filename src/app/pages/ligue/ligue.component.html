@@ -71,6 +71,7 @@
     class="tiles"
     data-pad-first
     [class.few]="tiles().length < 6"
+    [class.lone]="tiles().length === 1"
     [class.full]="tiles().length > 7"
   >
     @for (tile of tiles(); track tile.id) {

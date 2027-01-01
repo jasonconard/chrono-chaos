@@ -1,6 +1,6 @@
 # Les personnages
 
-76 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
+79 personnages originaux, de la préhistoire au futur intergalactique. La liste est dans `src/app/sim/cast.ts`, leurs modèles et leurs fiches dans `design/roster/chars/`.
 
 Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 
@@ -15,7 +15,7 @@ Voir aussi : [armes](armes.md) · [maps](maps.md) · [succès](succes.md)
 - **Loufoques.** Huit animaux, plantes et champignon, au dernier arrêt de la frise et dans la troupe « Basse-cour et Cie ». Cornes, antennes, coquille et bouée ne comptent pas comme touchées. Leurs formes communes (becs, pinces, coquille, accessoires) sont dans `design/roster/menagerie.py`.
 - **Yōkai.** Six, à leur arrêt de la frise et dans la troupe « Défilé des yōkai ». Quatre sont libres ; Dame Rancune et Veuve Filandre se gagnent en ligue. Leurs attaques n'existent que dans la Horde de Karaoké-chō ; ailleurs, ils suivent les règles de tous. Les doigts de Filandre et les cheveux de Rancune ne comptent pas comme touchés. Chacun a son geste, dans les menus et à la victoire (`render/flair.ts`). Comme les morts-vivants, ils râlent au lieu de crier.
 - **Robots.** Cinq, dans la troupe « Pièces et main-d'œuvre », avec trois mécaniciennes ; sur la frise, chacun est à son époque. Leurs formes communes (caissons, tuyaux, cadrans, rotules, rouille) sont dans `design/roster/machines.py`.
-- **Sécurité.** Trois gardes de l'hôtel capsule, dans l'infiltration seulement : Kenji Fait-Sa-Ronde (zélé, lampe au gilet), Mika Halte-Là (queue-de-cheval, manches retroussées) et le Chef Ronflemard (moustache, galons dorés, coussin de voyage au cou). Ils ne sont pas comptés dans la troupe ([plan](plans/2026-12-31-infiltration.md)).
+- **Sécurité.** Trois gardes de l'hôtel capsule de Karaoké-chō. Ils gardent le coffre dans l'infiltration, et se jouent partout ; Kenji et Mika sont libres, le Chef Ronflemard se gagne dans l'infiltration. Leur modèle porte la casquette ; en service, le jeu prend celui de `assets/cast/nue/` et leur pose casquette ou casque, qui peut tomber ([plan](plans/2026-12-31-infiltration.md)).
 
 Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton « Personnages et voix » des réglages, visible quand l'affichage des images par seconde est activé.
 
@@ -73,6 +73,9 @@ Pour les voir en 3D et écouter leurs voix : l'adresse `#/troupe`, ou le bouton 
 | <img src="../src/assets/menu/cast/reiko.webp" height="90" alt=""> | **Reiko Décibel** | Aujourd’hui | Vedette de karaoké, à la retraite pour la sixième fois | La soixantaine, brushing lilas immense, grandes lunettes fumées sur le bout du nez, veste à sequins « さよなら 六回目 » (adieu, sixième fois) dans le dos, perles, plateformes dorées | Micro de karaoké | Femme mûre (× 1,26) |
 | <img src="../src/assets/menu/cast/wasabi.webp" height="90" alt=""> | **Maître Wasabi** | Aujourd’hui | Chef sushi, très susceptible | Bandeau noué « 激怒 » (furieux), sourcils en broussaille, veste croisée blanche, tablier vert « わさび », natte de bambou dans le dos, sandales de bois | Poêle à frire | Homme âgé (× 1) |
 | <img src="../src/assets/menu/cast/ponpon.webp" height="90" alt=""> | **Ponpon** | Aujourd’hui | Mascotte du quartier, et employé fatigué dedans | Animal inventé, vert menthe, oreilles dépareillées et pompons jaunes ; l’employé regarde par la gueule, sa cravate dépasse, fermeture éclair dans le dos | Lance-peluches | Homme âgé (× 0,96) |
+| <img src="../src/assets/menu/cast/kenji.webp" height="90" alt=""> | **Kenji Fait-Sa-Ronde** | Aujourd’hui | Garde de nuit, zélé | Uniforme bleu nuit, casquette, baudrier qui brille, lampe au gilet, trousseau de clés | Pistolet 9 mm | Homme jeune (× 0,97) |
+| <img src="../src/assets/menu/cast/mika.webp" height="90" alt=""> | **Mika Halte-Là** | Aujourd’hui | Garde de nuit, ne laisse rien passer | Queue-de-cheval, manches retroussées, rangers, talkie-walkie | Batte | Femme forte (× 1,16) |
+| <img src="../src/assets/menu/cast/ronfle.webp" height="90" alt=""> | **Chef Ronflemard** | Aujourd’hui | Chef de la sécurité, ne dort que d’un œil | Moustache, galons dorés, gants blancs, coussin de voyage au cou | Poing américain | Homme âgé (× 0,84) |
 | <img src="../src/assets/menu/cast/personne.webp" height="90" alt=""> | **Monsieur Personne** | Folklore japonais | Employé de bureau : personne ne l’a jamais vu rentrer | Visage lisse, costume fatigué, cravate, badge, sacoche | Pistolet 9 mm | Ses propres râles |
 | <img src="../src/assets/menu/cast/pepin.webp" height="90" alt=""> | **Pépin** | Folklore japonais | Parapluie oublié dans un train, et rancunier | Un seul gros œil, une langue interminable, une jambe, une sandale ; il court en sautillant | Parapluie-fusil | Ses propres râles |
 | <img src="../src/assets/menu/cast/glouglou.webp" height="90" alt=""> | **Maître Glouglou** | Folklore japonais | Kappa très à cheval sur la politesse | Coupelle d’eau sur la tête, bec, moustaches, carapace, concombre à la ceinture | Poêle à frire | Ses propres râles |

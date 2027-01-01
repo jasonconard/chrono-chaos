@@ -77,9 +77,12 @@ export class StepsShow {
         const size = giant ? 1.6 : (CAST[cast].size ?? 1);
         this.sounds.tread(tread, loud, mine ? 0 : pan, 1 / Math.sqrt(size));
         // (un pied sur deux : ses clés sont d'un côté)
-        if (isWatchman(cast) && this.hips.delete(id)) {
+        if (mine || !isWatchman(cast)) {
+          continue;
+        }
+        if (this.hips.delete(id)) {
           this.sounds.keys(cast, loud, pan);
-        } else if (isWatchman(cast)) {
+        } else {
           this.hips.add(id);
         }
       }

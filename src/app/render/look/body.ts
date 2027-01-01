@@ -1,4 +1,4 @@
-import type { CastId } from "../../sim/cast";
+import { type CastId, isWatchman } from "../../sim/cast";
 import type { Fighter } from "../../sim/fighter";
 import type { Look } from "../../sim/look";
 import { CharacterView } from "../character-view";
@@ -38,11 +38,14 @@ export async function loadTroupe(cast: CastId): Promise<Living> {
   }
 }
 
-/** Le corps d'un combattant ; si ses pièces manquent, celui de la troupe dont il bouge comme */
-export async function loadBody({
-  cast,
-  made,
-}: Pick<Fighter, "cast" | "made">): Promise<CharacterView> {
+/**
+ * Le corps d'un combattant ; si ses pièces manquent, celui de la troupe dont il bouge comme.
+ * `bare` : un garde en service, tête nue (headgear-view.ts lui met sa casquette ou son casque)
+ */
+export async function loadBody(
+  { cast, made }: Pick<Fighter, "cast" | "made">,
+  bare = false,
+): Promise<CharacterView> {
   if (made) {
     try {
       return await loadLook(made.look);
@@ -50,5 +53,6 @@ export async function loadBody({
       console.error(error);
     }
   }
-  return CharacterView.load(`assets/cast/${cast}.glb`);
+  const from = bare && isWatchman(cast) ? "cast/nue" : "cast";
+  return CharacterView.load(`assets/${from}/${cast}.glb`);
 }

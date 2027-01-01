@@ -1,6 +1,6 @@
 # Ligue, Défis et récompenses
 
-Vingt et un matchs et vingt défis, tous jouables (`#/ligue`). Les seuils des médailles ont été réglés sur des parties simulées ; il reste à les éprouver en vraie partie, au doigt.
+Vingt-trois matchs, vingt défis et une infiltration, tous jouables (`#/ligue`). Les seuils des médailles ont été réglés sur des parties simulées ; il reste à les éprouver en vraie partie, au doigt.
 
 ## Les règles communes
 
@@ -16,14 +16,14 @@ Vingt et un matchs et vingt défis, tous jouables (`#/ligue`). Les seuils des m�
 ## Où ça se trouve
 
 - À l'accueil, le bouton « Cibles » devient « Ligue et défis » ; l'entraînement libre y prend place.
-- Un écran : à gauche, Amateur, Pro, Élite, puis les quatre familles de défis ; à droite, les épreuves et leurs médailles ; en bas, la fiche de celle qui est choisie, ses trois objectifs, sa récompense et « Jouer ».
+- Un écran : à gauche, Amateur, Pro, Élite, puis les cinq familles de défis ; à droite, les épreuves et leurs médailles ; en bas, la fiche de celle qui est choisie, ses trois objectifs, sa récompense et « Jouer ».
 - En partie, une ligne discrète rappelle le prochain objectif.
 - À la fin : la médaille gagnée, le score, le meilleur score, ce qui se débloque, puis « Rejouer » et « Épreuve suivante ».
 - Tout se fait au tactile, à la manette et au clavier.
 
-## Infiltration (en cours)
+## Infiltration
 
-Une famille à part : « Le coffre du patron », à Karaoké-chō. Elle se joue par `#/jeu?epreuve=coffre-du-patron` et n'est pas encore dans l'écran des défis : il manque les sons de l'équipe de sécurité, le réglage et la récompense ([plan](plans/2026-12-31-infiltration.md)). Bronze : arriver au coffre ; argent : avec 600 points ; or : avec 900.
+Une famille à part, ouverte dès le début : « Le coffre du patron », à Karaoké-chō, seul contre les sept gardes de l'hôtel ([plan](plans/2026-12-31-infiltration.md)). Bronze : arriver au coffre ; argent : avec 600 points, donc une alerte au plus ; or : avec 900. L'argent donne le Chef Ronflemard.
 
 ## Ligue amateur (bots faciles)
 
@@ -74,11 +74,12 @@ Une famille à part : « Le coffre du patron », à Karaoké-chō. Elle se joue 
 
 ## À débloquer
 
-43 épreuves, 43 récompenses : 26 personnages et 17 tenues ou accessoires du créateur.
+44 épreuves, 44 récompenses : 27 personnages et 17 tenues ou accessoires du créateur.
 
 - **Loufoques (8) et robots (4).**
 - **Dix de la troupe actuelle :** Noël, Itzel, Goro, Dorian, Barnabé, Gaston, Roxy, Comète, Juno et BR-U7. Tous les autres sont ouverts dès le début, dont le Cow-boy, Rosa, Hana, Monica, les trois de la Planète K et les morts-vivants.
 - **Deux de Karaoké-chō :** Jun Toujours-Là et Maître Wasabi. Reiko Décibel et Ponpon sont ouverts dès le début.
+- **Un garde :** le Chef Ronflemard, dans l'infiltration. Kenji et Mika sont ouverts dès le début.
 - **Deux yōkai :** Dame Rancune (« Dernier rappel ») et Veuve Filandre (« Au bout du fil »). Les quatre autres sont ouverts dès le début.
 - **Tenues :** prises parmi celles des loufoques, des robots, des morts-vivants et de Karaoké-chō, pour ne rien retirer de ce que le créateur proposait déjà.
 - Les plus attendus demandent les épreuves les plus dures.

@@ -17,11 +17,15 @@ const loadout: Loadout = {
 };
 
 describe("la liste des épreuves", () => {
-  it("donne sept ou huit matchs par ligue et cinq défis par famille", () => {
+  it("donne sept ou huit matchs par ligue, cinq défis par famille, et une infiltration", () => {
     const count = { amateur: 7, pro: 8, elite: 8 };
     for (const family of FAMILIES) {
       expect(trialsOf(family)).toHaveLength(
-        isLeague(family) ? count[family as keyof typeof count] : 5,
+        isLeague(family)
+          ? count[family as keyof typeof count]
+          : family === "stealth"
+            ? 1
+            : 5,
       );
     }
     expect(new Set(TRIALS.map(({ id }) => id)).size).toBe(TRIALS.length);
@@ -78,7 +82,8 @@ describe("la liste des épreuves", () => {
       // Le temps passe d'un coup ; une horde s'arrête quand on n'a plus de vies, un
       // compte à rebours quand les chronos des autres sont à zéro
       const { mode } = rules;
-      const own = mode === "horde" || mode === "countdown";
+      // (ni l'infiltration, qui prend le temps qu'on veut)
+      const own = mode === "horde" || mode === "countdown" || trial === HEIST;
       expect(match!.left < Infinity || own).toBe(true);
       match!.left = Math.min(match!.left, 0.5);
       if (mode === "countdown") {
@@ -94,14 +99,14 @@ describe("la liste des épreuves", () => {
     },
   );
 
-  it("donne quarante-trois récompenses : 26 personnages et 17 pièces", () => {
-    expect(TRIALS).toHaveLength(43);
+  it("donne quarante-quatre récompenses : 27 personnages et 17 pièces", () => {
+    expect(TRIALS).toHaveLength(44);
     const casts = TRIALS.filter(({ reward }) => "cast" in reward);
-    expect([casts.length, 43 - casts.length]).toEqual([26, 17]);
+    expect([casts.length, 44 - casts.length]).toEqual([27, 17]);
   });
 
   it("pose chaque défi sur sa carte, en vrai", () => {
-    for (const trial of TRIALS.filter(({ drill }) => drill)) {
+    for (const trial of TRIALS.filter((one) => one.drill && one !== HEIST)) {
       const options = trialOf(trial, loadout, 3);
       const { drill, match, fighters, me } = createWorld(
         ...([ARENAS[trial.map], options] as const),
@@ -112,7 +117,7 @@ describe("la liste des épreuves", () => {
     }
   });
 
-  it("met la sécurité de l'hôtel à son poste, le chef au coffre, et nulle part ailleurs", () => {
+  it("met la sécurité de l'hôtel à son poste, le chef au coffre, et le donne à gagner", () => {
     const { fighters, me, watch } = createWorld(
       ...([ARENAS[HEIST.map], trialOf(HEIST, loadout, 5)] as const),
     );
@@ -120,10 +125,8 @@ describe("la liste des épreuves", () => {
     expect(guards.map(({ cast }) => cast)).toEqual(HEIST.lineup);
     expect(new Set(HEIST.lineup)).toEqual(new Set(WATCHMEN));
     expect(watch!.guards.at(-1)!.fighter.cast).toBe("ronfle");
-    // (ni au choix, ni tirés au sort)
-    expect(CASTS.filter((id) => WATCHMEN.some((one) => one === id))).toEqual(
-      [],
-    );
+    expect(HEIST.reward).toEqual({ cast: "ronfle" });
+    expect(CASTS).toEqual(expect.arrayContaining([...WATCHMEN]));
   });
 
   it("donne des récompenses toutes différentes", () => {

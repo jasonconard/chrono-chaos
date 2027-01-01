@@ -107,6 +107,23 @@ h1 {
   }
 }
 
+// (le détail des points, et ce qu'on gagne à côté)
+.bill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+
+  .won {
+    flex: 1 0 150px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 7px 10px;
+    --frame: 42px;
+    font-size: 0.9rem;
+  }
+}
+
 table {
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;

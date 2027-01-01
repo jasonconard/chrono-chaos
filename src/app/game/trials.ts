@@ -11,10 +11,9 @@ import type { Goals } from "./medals";
 export const LEAGUES = ["amateur", "pro", "elite"] as const;
 export const FAMILIES = [
   ...LEAGUES,
-  ...(["range", "smash", "race", "twist"] as const),
+  ...(["range", "smash", "race", "twist", "stealth"] as const),
 ] as const;
-/** L'infiltration n'a pas encore d'entrée dans les Défis */
-export type Family = (typeof FAMILIES)[number] | "stealth";
+export type Family = (typeof FAMILIES)[number];
 
 export const FAMILY_NAMES: Readonly<Record<Family, string>> = {
   ...{ amateur: "Amateur", pro: "Pro", elite: "Élite" },
@@ -497,19 +496,7 @@ const RACE: readonly Trial[] = [
   },
 ];
 
-/** Toutes les épreuves, dans l'ordre où elles s'ouvrent */
-export const TRIALS: readonly Trial[] = [
-  ...[...AMATEUR, ...PRO, ...ELITE],
-  ...[...RANGE, ...SMASH, ...RACE, ...TWIST],
-];
-
-export const trialsOf = (family: Family): readonly Trial[] =>
-  TRIALS.filter((trial) => trial.family === family);
-
-/**
- * À l'essai, ouvert par son adresse (#/jeu?epreuve=coffre-du-patron) ; sa récompense reste
- * à choisir.
- */
+/** L'infiltration : sept gardes, et un coffre (sim/karaoke-stealth.ts) */
 export const HEIST: Trial = {
   ...{ id: "coffre-du-patron", family: "stealth", map: "karaoke" },
   name: "Le coffre du patron",
@@ -527,14 +514,21 @@ export const HEIST: Trial = {
     silver: "Arriver au coffre avec 600 points",
     gold: "Arriver au coffre avec 900 points",
   },
-  reward: piece("", ""),
+  reward: cast("ronfle"),
   drill: "coffre-du-patron",
 };
 
-export const ALL_TRIALS: readonly Trial[] = [...TRIALS, HEIST];
+/** Toutes les épreuves, dans l'ordre où elles s'ouvrent */
+export const TRIALS: readonly Trial[] = [
+  ...[...AMATEUR, ...PRO, ...ELITE],
+  ...[...RANGE, ...SMASH, ...RACE, ...TWIST, HEIST],
+];
+
+export const trialsOf = (family: Family): readonly Trial[] =>
+  TRIALS.filter((trial) => trial.family === family);
 
 export const findTrial = (id: unknown): Trial | null =>
-  ALL_TRIALS.find((trial) => trial.id === id) ?? null;
+  TRIALS.find((trial) => trial.id === id) ?? null;
 
 export const isLeague = (family: Family): boolean =>
   LEAGUES.some((one) => one === family);
