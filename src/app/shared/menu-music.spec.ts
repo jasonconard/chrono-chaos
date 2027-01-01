@@ -15,7 +15,12 @@ describe("la musique des menus", () => {
     for (const url of ["/", "/arcade?etape=regles", "/reglages", "/en-ligne"]) {
       expect(hasMusic(url)).toBe(true);
     }
-    for (const url of ["/jeu", "/jeu?mode=cibles", "/troupe"]) {
+    for (const url of [
+      "/jeu",
+      "/jeu?mode=cibles",
+      "/casque?partie=town",
+      "/troupe",
+    ]) {
       expect(hasMusic(url)).toBe(false);
     }
   });

@@ -6,8 +6,8 @@ import { loadSettings } from "../game/settings";
 import { chosenTune } from "../game/tune-choice";
 import { nativeFeel } from "./native-feel";
 
-/** Les pages sans musique : le jeu, et l'écoute des voix */
-const QUIET = /^\/(jeu|troupe)\b/;
+/** Les pages sans musique : le jeu, à l'écran ou au casque, et l'écoute des voix */
+const QUIET = /^\/(jeu|casque|troupe)\b/;
 
 export const hasMusic = (url: string): boolean => !QUIET.test(url);
 
