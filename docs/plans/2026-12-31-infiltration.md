@@ -136,7 +136,7 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
   - Un étage compte comme un long détour quand elle choisit le garde le plus proche. Le garde qu'elle envoie n'est pas compté en plus.
   - Le test de passage tient compte des caméras : 128 secondes sans être vu, à une seconde près, au lieu de 99.
 - [ ] 4 bis. Le pistolet silencieux et les casques. Codés le 1er janvier 2027, à essayer. `HUSH` et `pierce` dans `sim/stealth.ts`, `render/helmets-view.ts` ; le casque est provisoire, à revoir avec l'équipe.
-- [ ] 5. L'équipe de sécurité, casques compris : images à valider, puis modèles et sons.
+- [ ] 5. L'équipe de sécurité, casques compris : images faites le 1er janvier 2027, à valider (Kenji Fait-Sa-Ronde, Mika Halte-Là, Chef Ronflemard ; `design/roster/vigiles.py`), puis modèles et sons.
 - [ ] 6. Réglage de la difficulté, entrée dans les Défis, récompense à choisir.
 
 ## À vérifier sur appareil
