@@ -1,6 +1,6 @@
-import { type Catalog, piecesFor } from "../../render/look/catalog";
-import type { IconName } from "../../shared/icon.component";
-import { FEATURES, type Slot } from "../../sim/look";
+import { type Catalog, piecesFor } from "../render/look/catalog";
+import type { IconName } from "../shared/icon.component";
+import { FEATURES, type Slot } from "../sim/look";
 
 /** Une partie de l'écran : l'identité, la silhouette, l'attitude, ou une famille de pièces */
 export type Step = Slot | "identite" | "silhouette" | "attitude";

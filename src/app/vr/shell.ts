@@ -9,7 +9,7 @@ import { GameRuntime, type RuntimeOptions } from "../game/game-runtime";
 import { loadLoadout } from "../game/loadout";
 import { loadRules } from "../game/match-rules";
 import { loadSettings } from "../game/settings";
-import { PadEdges } from "../input/gamepad";
+import { PadEdges, stick } from "../input/gamepad";
 import type { OnlineService } from "../net/online.service";
 import type { Party } from "../net/play";
 import {
@@ -23,6 +23,7 @@ import { Headset, RATE } from "./headset";
 import type { Report } from "./measures";
 import { type Launch, Menu, type Playing, soloRules } from "./menu/menu";
 import { ownRules } from "./menu/own-maps";
+import { Model } from "./mirror";
 import { Pointer } from "./menu/pointer";
 import { Screen } from "./menu/screen";
 import { type VrPrefs, loadPrefs, savePrefs } from "./prefs";
@@ -59,6 +60,8 @@ export class Shell {
   private readonly screen = new Screen();
   private readonly pointer = new Pointer();
   private readonly menu: Menu;
+  /** Le personnage qu'on crée, debout dans l'antichambre */
+  private readonly model: Model;
   private readonly edges = { left: new PadEdges(), right: new PadEdges() };
   private prefs = loadPrefs();
   private runtime: GameRuntime | null = null;
@@ -89,7 +92,10 @@ export class Shell {
     private readonly gpu: CreatedRenderer,
     private readonly parts: ShellParts,
   ) {
+    this.model = new Model(gpu);
+    this.den.rig.add(this.model.root);
     this.menu = new Menu({
+      mirror: this.model,
       online: parts.online,
       playing: () => this.playing(),
       prefs: () => this.prefs,
@@ -171,6 +177,7 @@ export class Shell {
       return;
     }
     this.session = null;
+    this.menu.land();
     this.close();
     this.parts.music(false);
     this.gpu.renderer.xr.enabled = false;
@@ -209,6 +216,8 @@ export class Shell {
       this.play(this.runtime, now);
     } else {
       this.den.update(dt);
+      const [steer = 0] = stick(wearer.held.right?.axes[2] ?? 0, 0);
+      this.model.update(Math.min(dt, 0.1), this.screen.mesh, steer);
       gpu.renderer.render(this.den.scene, this.den.camera);
     }
   }

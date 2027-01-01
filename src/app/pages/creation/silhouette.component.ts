@@ -8,17 +8,9 @@ import {
   input,
   output,
 } from "@angular/core";
-import { FIGURES } from "../../game/look-figures";
+import { FIGURES, figureLike } from "../../game/look-figures";
+import { MEASURE_NAMES } from "../../game/look-names";
 import { MEASURES, type Measure, NOTCH, type Shape } from "../../sim/look";
-
-const NAMES: Readonly<Record<Measure, string>> = {
-  ...{ taille: "Taille", corpulence: "Corpulence", tete: "Tête" },
-  ...{ epaules: "Épaules", poitrine: "Poitrine", ventre: "Ventre" },
-  ...{ hanches: "Hanches", bras: "Bras", cuisses: "Cuisses" },
-  mollets: "Mollets",
-};
-const same = (a: Shape, b: Shape): boolean =>
-  MEASURES.every((one) => (a[one] ?? 0) === (b[one] ?? 0));
 
 /** Où tombe un cran sur la barre */
 const spot = (notch: number): string =>
@@ -78,15 +70,13 @@ export class SilhouetteComponent {
   readonly slid = output<readonly [Shape, Measure]>();
   protected readonly most = NOTCH;
   protected readonly figures = FIGURES;
-  protected readonly current = computed(
-    () => FIGURES.find(({ shape }) => same(shape, this.shape()))?.name,
-  );
+  protected readonly current = computed(() => figureLike(this.shape())?.name);
   protected readonly gauges = computed(() =>
     MEASURES.map((id) => {
       const locked = this.locked() && id === "poitrine";
       const notch = locked ? 0 : (this.shape()[id] ?? 0);
       return {
-        ...{ id, notch, locked, name: NAMES[id] },
+        ...{ id, notch, locked, name: MEASURE_NAMES[id] },
         text: notch > 0 ? `+${notch}` : `${notch}`.replace("-", "−"),
         // (la barre part du milieu)
         ...{ from: spot(Math.min(0, notch)), to: spot(Math.max(0, notch)) },

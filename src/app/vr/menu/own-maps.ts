@@ -22,6 +22,7 @@ import {
   sayScore,
 } from "../../game/medals";
 import type { VrPrefs } from "../prefs";
+import { rulesLine } from "./rules";
 import { button, medalAt, picture, text, turn } from "./parts";
 import {
   BODY,
@@ -42,6 +43,7 @@ export interface MapPages {
   /** `quest` : son défi, au lieu d'une partie contre des bots */
   play(map: SavedMap, quest: boolean): void;
   arms(): void;
+  rules(): void;
   cast(): void;
   leave(at: Box): Item;
 }
@@ -109,7 +111,7 @@ export function mapSheet(
   prefs: VrPrefs,
   tune: (prefs: VrPrefs) => void,
   [kit, role]: readonly [kit: string, role: string],
-  { play, arms, cast, leave }: MapPages,
+  { play, arms, rules: open, cast, leave }: MapPages,
 ): Sheet {
   const plan = map.plan!;
   const rules = ownRules(loadRules(), plan, prefs);
@@ -148,6 +150,7 @@ export function mapSheet(
         tone: "main",
       }),
       leave(at(4)),
+      button(at(5), "Règles", open, { more: rulesLine() }),
     ],
   };
 }

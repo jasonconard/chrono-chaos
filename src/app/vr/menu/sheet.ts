@@ -23,6 +23,10 @@ export interface Button extends Base {
   /** L'image est un portrait : on n'en montre que le visage */
   readonly face?: boolean;
   readonly tone?: "main" | "back";
+  /** Une carte : l'image en haut, le nom dessous */
+  readonly card?: boolean;
+  /** Un échantillon de couleur (« #rrvvbb »), sans texte */
+  readonly color?: string;
   /** Un signe se pose à son bout droit : le texte s'arrête avant */
   readonly badge?: boolean;
   /** Choisi */

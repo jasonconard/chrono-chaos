@@ -10,55 +10,17 @@ import {
 import { loadLoadout } from "../../game/loadout";
 import { OnlineService } from "../../net/online.service";
 import type { Party } from "../../net/play";
-import type { Catalog, PartSheet } from "../../render/look/catalog";
+import type { PartSheet } from "../../render/look/catalog";
 import { PadMenuDirective } from "../../shared/pad-menu.directive";
-import {
-  BODY_IDS,
-  type BodyId,
-  type Look,
-  type Slot,
-  SLOTS,
-} from "../../sim/look";
+import { BODY_IDS, type BodyId, type Look, type Slot } from "../../sim/look";
+import { LOOK, catalogFor } from "../../game/look.testing";
 import { CreationComponent } from "./creation.component";
 import { STUDIO, type Studio } from "./studio";
 
-const CHANNELS: Partial<Record<Slot, readonly string[]>> = {
-  ...{ visage: ["peau", "fixe"], yeux: ["peau", "iris", "paupieres"] },
-  ...{ sourcils: ["cheveux"], nez: ["peau"], bouche: ["peau", "levres"] },
-  ...{ barbe: ["cheveux", "fixe"], coiffure: ["cheveux", "tissu1"] },
-};
 /** Des pièces de plus, pour un seul essai */
 let extra: Record<string, PartSheet> = {};
-const catalogOf = (body: BodyId, without: readonly Slot[] = []): Catalog => {
-  const names = body === "femme" ? ["un", "deux"] : ["deux", "trois"];
-  const bare = body === "femme" ? [...without, "barbe"] : without;
-  const pieces = SLOTS.filter((slot) => !bare.includes(slot)).flatMap(
-    (famille) =>
-      names.map((nom) => {
-        const canaux = CHANNELS[famille] ?? ["tissu1"];
-        const sheet = { famille, nom: `${famille} ${nom}`, canaux };
-        return [`${famille}-${nom}`, sheet as unknown as PartSheet];
-      }),
-  );
-  return {
-    pieces: { ...Object.fromEntries(pieces), ...extra },
-  } as unknown as Catalog;
-};
-const LOOK: Look = {
-  body: "femme",
-  pieces: {
-    ...{ yeux: "yeux-un", sourcils: "sourcils-un" },
-    ...{ nez: "nez-un", bouche: "bouche-un" },
-    ...{ visage: "visage-un", coiffure: "coiffure-un", haut: "haut-un" },
-    ...{ bas: "bas-deux", chaussures: "chaussures-un" },
-    jambes: "jambes-un",
-  },
-  colors: {
-    ...{ peau: "#f6d6c2", cheveux: "#8a3a1c", iris: "#4f9a5a" },
-    ...{ levres: "#b8443f", paupieres: "#8a6a9a" },
-  },
-  fabrics: {},
-};
+const catalogOf = (body: BodyId, without: readonly Slot[] = []) =>
+  catalogFor(body, without, extra);
 const ZOE: Creation = {
   ...{ id: "zoe", name: "Zoé", voice: "ada", look: LOOK, portrait: "" },
 };

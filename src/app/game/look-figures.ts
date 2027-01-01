@@ -1,4 +1,4 @@
-import type { Shape } from "../sim/look";
+import { MEASURES, type Shape } from "../sim/look";
 
 /** Une silhouette toute prête ; les jauges partent de là */
 export interface Figure {
@@ -51,3 +51,9 @@ export const FIGURES: readonly Figure[] = [
   },
   { name: "Grosse tête", shape: { tete: 5, corpulence: -2, epaules: -1 } },
 ];
+
+/** Celle qu'il a, si c'est l'une d'elles */
+export const figureLike = (now: Shape): Figure | undefined =>
+  FIGURES.find(({ shape }) =>
+    MEASURES.every((one) => (shape[one] ?? 0) === (now[one] ?? 0)),
+  );

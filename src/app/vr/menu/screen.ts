@@ -21,6 +21,8 @@ import {
 
 /** En vrai (m) */
 const WIDE = 1.9;
+/** À cette distance de celui qui regarde */
+export const AWAY = 1.8;
 const TALL = (WIDE * SIZE.h) / SIZE.w;
 const FONT = '"Chakra Petch", "Arial Narrow", sans-serif';
 /** Les couleurs des autres écrans (styles.scss) */
@@ -97,7 +99,7 @@ export class Screen {
   }
 
   /** Posé devant celui qui regarde, à hauteur de ses yeux */
-  stand(head: Vector3, yaw: number, far = 1.8): void {
+  stand(head: Vector3, yaw: number, far = AWAY): void {
     const { position, rotation } = this.mesh;
     position.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(far);
     position.add(head).y -= 0.08;
@@ -159,6 +161,10 @@ export class Screen {
   }
 
   private button(button: Button, lit: boolean): void {
+    if (button.color) {
+      this.swatch(button, lit);
+      return;
+    }
     const { at, label, more, image, face, tone, on, off, badge } = button;
     const { pen } = this;
     const main = tone === "main";
@@ -178,6 +184,10 @@ export class Screen {
     pen.lineWidth = lit ? 6 : 3;
     pen.stroke();
     const color = off ? INK.dim : full ? INK.dark : INK.plain;
+    if (button.card) {
+      this.card(button, color);
+      return;
+    }
     let { x, w } = at;
     if (image) {
       const wide = Math.min(at.h * (face ? 1 : 1.5), at.w * 0.42);
@@ -220,6 +230,45 @@ export class Screen {
       );
     } else {
       this.write(label, room[0], middle + 2, room[1], size, color, align);
+    }
+  }
+
+  /** Une couleur à prendre ; celle qu'on porte a un double bord */
+  private swatch({ at, color, on }: Button, lit: boolean): void {
+    const { pen } = this;
+    pen.fillStyle = color!;
+    pen.fillRect(at.x, at.y, at.w, at.h);
+    if (on) {
+      pen.strokeStyle = INK.dark;
+      pen.lineWidth = 14;
+      pen.strokeRect(at.x, at.y, at.w, at.h);
+    }
+    pen.strokeStyle = on || lit ? INK.plain : INK.dim;
+    pen.lineWidth = on || lit ? 6 : 2;
+    pen.strokeRect(at.x, at.y, at.w, at.h);
+  }
+
+  /** L'image entière, puis le nom ; verrouillée, elle est pâle */
+  private card({ at, label, more, image, off }: Button, color: string): void {
+    const { pen } = this;
+    const source = image ? this.find(image) : null;
+    const line = more ? 19 : 22;
+    const words = line * (more ? 2.5 : 1.4);
+    if (source) {
+      const { naturalWidth: iw, naturalHeight: ih } = source;
+      const k = Math.min((at.w - 12) / iw, (at.h - words - 10) / ih);
+      const [w, h] = [iw * k, ih * k];
+      pen.globalAlpha = off ? 0.3 : 1;
+      pen.drawImage(source, at.x + (at.w - w) / 2, at.y + 6, w, h);
+      pen.globalAlpha = 1;
+    }
+    const last = at.y + at.h - line * 0.8;
+    const width = at.w - 16;
+    const put = (words: string, y: number, ink: string) =>
+      this.write(words, at.x + 8, y, width, line, ink, "center");
+    put(label, more ? last - line * 1.1 : last, color);
+    if (more) {
+      put(more, last, INK.gold);
     }
   }
 

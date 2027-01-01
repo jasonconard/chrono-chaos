@@ -1,4 +1,6 @@
-import { portraitOf } from "../../game/creations";
+import { allows } from "../../game/craft-modes";
+import { type Creation, loadCreations } from "../../game/creations";
+import { faceOf } from "../../game/faces";
 import { type HudState, clock } from "../../game/hud-state";
 import type { KeptScore } from "../../game/keep-score";
 import { type Result, lockOf } from "../../game/ligue";
@@ -15,6 +17,7 @@ import {
 import {
   MODE_NAMES,
   type MatchRules,
+  inMode,
   loadRules,
   saveRules,
   summary,
@@ -57,6 +60,9 @@ import {
   mapsSheet,
   questSheet,
 } from "./own-maps";
+import { keysSheet, nameSheet } from "./keys";
+import { Maker, type Mirror } from "./maker";
+import { rulesLine, rulesSheet } from "./rules";
 import { button, picture, text, turn } from "./parts";
 import {
   BODY,
@@ -80,6 +86,7 @@ export type Launch =
 
 export type PageId =
   | ("home" | "solo" | "arms" | "cast" | "visits" | "comfort")
+  | ("rules" | "maker")
   | ("league" | "family" | "trial" | "maps" | "map")
   | ("online" | "join" | "name" | "lobby" | "wish")
   | ("pause" | "over" | "loading" | "failed");
@@ -111,6 +118,8 @@ export interface Desk {
   /** Nulle : on n'est pas en partie */
   playing(): Playing | null;
   prefs(): VrPrefs;
+  /** Le personnage qu'on habille, debout à côté */
+  readonly mirror: Mirror;
   /** Ses cartes ; nulles : on les lit encore */
   maps(): readonly SavedMap[] | null;
   /** Confort ou volumes changés : tout de suite */
@@ -131,9 +140,13 @@ const LEVELS: readonly (readonly [Level, string])[] = [
 ];
 /** Au classement, les premiers ; soi en plus, si l'on est plus loin */
 const TOP = 6;
-/** Les lettres d'un nom : celles du code, et celles qu'il évite */
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+/** Qui jouer : soi-même créé, ou quelqu'un de la troupe */
+type Role = Pick<Loadout, "cast" | "made">;
 const NAME_LENGTH = 14;
+/** Ouvertes de plusieurs endroits : elles y reviennent */
+const SHARED: ReadonlySet<PageId> = new Set<PageId>([
+  ...(["arms", "cast", "comfort", "rules"] as const),
+]);
 /** Où ramène « Retour » */
 const UP: Partial<Record<PageId, PageId>> = {
   ...{ solo: "home", visits: "home", online: "home", failed: "home" },
@@ -182,19 +195,39 @@ export class Menu {
     },
     play: ({ id }, quest) => this.launch({ kind: "own", id, quest }, "map"),
     arms: () => this.go("arms"),
+    rules: () => this.go("rules"),
     cast: () => this.go("cast"),
     leave: (at) => this.leave(at),
   };
 
-  constructor(private readonly desk: Desk) {}
+  private readonly maker: Maker;
+  /** Ses personnages : relus en changeant de page, pas à chaque image (ils sont lourds) */
+  private roles: readonly Creation[] = [];
+
+  constructor(private readonly desk: Desk) {
+    this.maker = new Maker(desk.mirror, () => {
+      this.roles = loadCreations();
+      this.page = "cast";
+    });
+    this.roles = loadCreations();
+  }
+
+  /** La page change sans qu'on l'ait demandé : ce qu'on créait s'arrête */
+  private stop(): void {
+    if (this.page === "maker") {
+      this.maker.close();
+    }
+  }
 
   /** De retour dans l'antichambre */
   land(): void {
+    this.stop();
     this.page = this.start;
   }
 
   /** Une nouvelle visite du casque commence à l'accueil */
   reset(): void {
+    this.roles = loadCreations();
     this.start = "home";
     this.leaf = 0;
   }
@@ -211,7 +244,9 @@ export class Menu {
   }
 
   go(page: PageId): void {
-    if (page === "arms" || page === "cast" || page === "comfort") {
+    this.stop();
+    this.roles = loadCreations();
+    if (SHARED.has(page)) {
       this.from = this.page;
     }
     if (page === "join") {
@@ -227,9 +262,11 @@ export class Menu {
   /** B, Y, ou le bouton « Retour » ; faux : il n'y a rien derrière */
   back(): boolean {
     const { page, desk } = this;
-    if (page === "arms" || page === "cast" || page === "comfort") {
+    if (SHARED.has(page)) {
       this.page = this.from;
       this.settle();
+    } else if (page === "maker") {
+      this.maker.back();
     } else if (page === "pause") {
       desk.resume();
     } else if (page === "lobby") {
@@ -255,6 +292,10 @@ export class Menu {
         return this.arms();
       case "cast":
         return this.cast();
+      case "rules":
+        return rulesSheet(this.grouped(), (at) => this.leave(at, "Valider"));
+      case "maker":
+        return this.maker.sheet();
       case "visits":
         return this.visits();
       case "comfort":
@@ -306,6 +347,10 @@ export class Menu {
     } else if (step === "idle" && inside) {
       this.page = "online";
     }
+  }
+
+  private grouped(): boolean {
+    return this.desk.online.lobby().step === "lobby";
   }
 
   /** En ligne, l'hôte montre à tous ce qu'il vient de choisir */
@@ -414,7 +459,7 @@ export class Menu {
       { ...BODY, h: 250 },
       { ...BODY, y: BODY.y + 270, h: BODY.h - 270 },
     ];
-    const at = (i: number) => cell(low, [2, 3], i);
+    const at = (i: number) => cell(low, [2, 4], i);
     return {
       title: "Jouer contre des bots",
       items: [
@@ -439,9 +484,12 @@ export class Menu {
         button(at(3), "Personnage", () => this.go("cast"), {
           more: this.role(),
         }),
-        this.leave(at(4)),
+        button(at(4), "Règles", () => this.go("rules"), {
+          more: rulesLine(),
+        }),
+        this.leave(at(6)),
         button(
-          ...([at(5), "C’est parti"] as const),
+          ...([at(7), "C’est parti"] as const),
           () => this.launch({ kind: "solo" }),
           { tone: "main", more: summary(soloRules(rules, map, prefs)) },
         ),
@@ -492,43 +540,70 @@ export class Menu {
   private cast(): Sheet {
     const loadout = loadLoadout();
     const { cast, made } = loadout;
+    const own = this.roles.find(({ id }) => id === made) ?? null;
     // (ceux qu'on n'a pas encore gagnés ne se choisissent pas)
-    const open = CASTS.filter((id) => !lockOf(id));
-    const list: readonly (CastId | null)[] = [null, ...open];
-    const pick = (by: 1 | -1, times = 1) => {
-      let next = cast;
-      for (let i = 0; i < times; i++) {
-        next = turn(list, next, by);
-      }
-      saveLoadout({ ...loadout, cast: next, made: null });
+    const list: readonly Role[] = [
+      { cast: null, made: null },
+      ...this.roles.map(({ id, voice }) => ({ cast: voice, made: id })),
+      ...CASTS.filter((id) => !lockOf(id)).map((id) => ({
+        ...{ cast: id, made: null },
+      })),
+    ];
+    const at = list.findIndex((one) =>
+      own ? one.made === own.id : !one.made && one.cast === cast,
+    );
+    const pick = (by: number) => {
+      const next = list[(Math.max(0, at) + by + list.length) % list.length]!;
+      // (un personnage créé garde celui de la troupe qu'on avait)
+      saveLoadout({
+        ...loadout,
+        ...(next.made ? { made: next.made } : next),
+      });
     };
     const [picture, rest] = split(BODY, 0.36);
-    const at = (i: number) => cell(rest, [1, 4], i);
+    const row = (i: number) => cell(rest, [1, 5], i);
+    const half = (i: number) => cell(row(3), [2, 1], i);
     return {
       title: "Votre personnage",
       items: [
-        cast || made
+        cast || own
           ? {
               kind: "image",
               at: picture,
-              image: portraitOf(cast ?? "cowboy", made),
+              image: this.portrait(cast ?? "cowboy", own?.id ?? null),
               face: true,
             }
           : text(picture, "?", { size: 200, align: "center" }),
         ...stepper(
-          ...([at(0), made ? "Le vôtre" : "Dans la troupe"] as const),
+          ...([row(0), own ? "Le vôtre" : "Dans la troupe"] as const),
           this.role(),
           (by) => pick(by),
         ),
-        ...stepper(at(1), "Plus vite", "De dix en dix", (by) => pick(by, 10)),
+        ...stepper(row(1), "Plus vite", "De dix en dix", (by) => pick(by * 10)),
         button(
-          ...([at(2), "Au hasard"] as const),
+          ...([row(2), "Au hasard"] as const),
           () => saveLoadout({ ...loadout, cast: null, made: null }),
-          { on: !cast && !made },
+          { on: !cast && !own },
         ),
-        this.leave(at(3), "Valider"),
+        button(half(0), "Créer", () => this.make(null), {
+          more: "Un nouveau personnage",
+        }),
+        button(half(1), "Modifier", () => this.make(own), {
+          ...{ more: own ? own.name : "Un des vôtres", off: !own },
+        }),
+        this.leave(row(4), "Valider"),
       ],
     };
+  }
+
+  private make(made: Creation | null): void {
+    this.page = "maker";
+    this.maker.open(made);
+  }
+
+  private portrait(cast: CastId, made: string | null): string {
+    const own = this.roles.find(({ id }) => id === made)?.portrait;
+    return (own ?? (made && faceOf(made))) || `assets/menu/cast/${cast}.webp`;
   }
 
   private visits(): Sheet {
@@ -550,7 +625,7 @@ export class Menu {
   private comfort(): Sheet {
     const prefs = this.desk.prefs();
     const settings = loadSettings();
-    const at = (i: number) => cell(BODY, [2, 4], i);
+    const at = (i: number) => cell(BODY, [2, 5], i);
     const flag = (
       i: number,
       key: "seated" | "smooth" | "vignette",
@@ -562,7 +637,7 @@ export class Menu {
       );
     const level = (
       i: number,
-      key: "volume" | "music" | "effects",
+      key: "volume" | "music" | "effects" | "cries" | "ambience",
       name: string,
     ) =>
       stepper(at(i), name, `${settings[key]} %`, (by) => {
@@ -579,7 +654,13 @@ export class Menu {
         ...level(3, "music", "Musique"),
         ...flag(4, "vignette", "Bords sombres en marchant", ["Non", "Oui"]),
         ...level(5, "effects", "Bruitages"),
-        this.leave(at(6)),
+        ...stepper(at(6), "Du sang", settings.gore ? "Oui" : "Non", () => {
+          saveSettings({ ...settings, gore: !settings.gore });
+          this.desk.tune(prefs);
+        }),
+        ...level(7, "cries", "Cris"),
+        this.leave(at(8)),
+        ...level(9, "ambience", "Ambiance"),
       ],
     };
   }
@@ -622,37 +703,6 @@ export class Menu {
     };
   }
 
-  /** Des touches à viser ; `line` : ce qui est déjà tapé */
-  private keys(
-    title: string,
-    line: string,
-    letters: string,
-    type: (letter: string) => void,
-    last: readonly Button[],
-  ): Sheet {
-    const board = { ...BODY, y: BODY.y + 110, h: BODY.h - 230 };
-    const foot = { ...BODY, y: BODY.y + BODY.h - 100, h: 100 };
-    const columns = 9;
-    const rows = Math.ceil(letters.length / columns);
-    return {
-      title,
-      items: [
-        text({ ...BODY, h: 90 }, line, {
-          ...{ size: 64, tone: "gold", align: "center" },
-        }),
-        ...[...letters].map((letter, i) =>
-          button(cell(board, [columns, rows], i, 12), letter, () =>
-            type(letter),
-          ),
-        ),
-        ...last.map((button, i) => ({
-          ...button,
-          at: cell(foot, [last.length, 1], i),
-        })),
-      ],
-    };
-  }
-
   private join(): Sheet {
     const { code } = this;
     const { online } = this.desk;
@@ -660,7 +710,7 @@ export class Menu {
     const lobby = online.lobby();
     const trouble = lobby.step === "idle" && lobby.trouble;
     const line = [...code.padEnd(CODE_LENGTH, "·")].join(" ");
-    return this.keys(
+    return keysSheet(
       busy
         ? "Connexion…"
         : trouble
@@ -682,24 +732,14 @@ export class Menu {
 
   private naming(): Sheet {
     const { typed } = this;
-    // (une majuscule, puis des minuscules : plus doux au-dessus d'une tête)
-    const add = (letter: string) => {
-      const next = /^$| $/.test(typed) ? letter : letter.toLowerCase();
-      this.typed = (typed + next).slice(0, NAME_LENGTH);
-    };
-    return this.keys("Votre nom", `${typed}_`, ALPHABET, add, [
-      this.leave(BODY),
-      button(BODY, "Espace", () => (this.typed = `${typed} `)),
-      button(BODY, "Effacer", () => (this.typed = typed.slice(0, -1))),
-      button(
-        ...([BODY, "Valider"] as const),
-        () => {
-          rename(typed.trim());
-          this.back();
-        },
-        { tone: "main" },
-      ),
-    ]);
+    return nameSheet("Votre nom", typed, NAME_LENGTH, {
+      type: (name) => (this.typed = name),
+      done: () => {
+        rename(typed.trim());
+        this.back();
+      },
+      leave: this.leave(BODY),
+    });
   }
 
   private lobby(): Sheet {
@@ -744,7 +784,7 @@ export class Menu {
         ? `${doing} (${host && wish ? "l’adopter" : "en changer"})`
         : doing;
       const image =
-        player.cast && portraitOf(player.cast, player.made?.id ?? null);
+        player.cast && this.portrait(player.cast, player.made?.id ?? null);
       return [
         {
           ...button(at, name, press ?? (() => undefined), { more }),
@@ -808,11 +848,19 @@ export class Menu {
     };
   }
 
-  /** La partie que l'hôte prépare */
+  /** La partie que l'hôte prépare ; `craft` : une carte à lui */
   private hosting(box: Box, craft: string | null): readonly Item[] {
     const rules = loadRules();
-    const { map } = loadLoadout();
+    const { map, mine } = loadLoadout();
     const at = (i: number) => cell(box, [1, 4], i, 14);
+    const own = this.desk.maps()?.filter((one) => allows(one, "solo")) ?? [];
+    const ids = own.map(({ id }) => id);
+    const now = mine !== null && ids.includes(mine) ? mine : map;
+    const open = (page: "arms" | "rules") => () => {
+      this.desk.online.choose(true);
+      this.go(page);
+    };
+    const [arms, more] = split(at(3), 0.5, 14);
     return [
       craft || !map
         ? text(at(0), craft ?? "Une carte au hasard", {
@@ -822,23 +870,47 @@ export class Menu {
       ...stepper(
         ...([
           at(1),
-          "Carte",
+          craft ? "Une de vos cartes" : "Carte",
           craft ?? (map ? MAPS[map].name : "Au hasard"),
         ] as const),
-        (by) => this.choose({ map: turn([null, ...MAP_IDS], map, by) }),
+        (by) => {
+          const next = turn([null, ...MAP_IDS, ...ids], now, by);
+          const mine = own.find(({ id }) => id === next);
+          if (mine) {
+            this.bring(mine);
+          } else {
+            this.choose({ map: next as MapId | null });
+          }
+        },
       ),
       ...stepper(at(2), "Mode", MODE_NAMES[rules.mode], (by) =>
-        this.choose({ mode: turn(MODES, rules.mode, by) }),
+        this.mode(own.find(({ id }) => id === now) ?? null, by),
       ),
-      button(
-        ...([at(3), "Armes"] as const),
-        () => {
-          this.desk.online.choose(true);
-          this.go("arms");
-        },
-        { more: this.kit() },
-      ),
+      button(arms, "Armes", open("arms"), { more: this.kit() }),
+      button(more, "Règles", open("rules"), { more: rulesLine() }),
     ];
+  }
+
+  /** L'hôte apporte une de ses cartes : les autres la reçoivent avec la partie */
+  private bring(map: SavedMap): void {
+    const rules = loadRules();
+    saveLoadout({ ...loadLoadout(), mine: map.id, invented: false });
+    if (!allows(map, rules.mode)) {
+      saveRules(inMode(rules, "solo"));
+    }
+    this.settle();
+  }
+
+  /** Le mode suivant ; sur une carte à soi, parmi ceux qu'elle permet */
+  private mode(own: SavedMap | null, by: 1 | -1): void {
+    const rules = loadRules();
+    if (own) {
+      const modes = MODES.filter((mode) => allows(own, mode));
+      saveRules(inMode(rules, turn(modes, rules.mode, by)));
+      this.settle();
+    } else {
+      this.choose({ mode: turn(MODES, rules.mode, by) });
+    }
   }
 
   /** Un invité dit ce qu'il aimerait jouer ensuite */
@@ -988,7 +1060,8 @@ export class Menu {
 
   private role(): string {
     const { cast, made } = loadLoadout();
-    return made ? "Créé par vous" : cast ? CAST[cast].name : "Au hasard";
+    const own = this.roles.find(({ id }) => id === made);
+    return own ? own.name : cast ? CAST[cast].name : "Au hasard";
   }
 
   private kit(): string {

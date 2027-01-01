@@ -11,7 +11,15 @@ import {
   isLeague,
   trialsOf,
 } from "../../game/trials";
-import { advised, loadRules, saveRules } from "../../game/match-rules";
+import { putCreation } from "../../game/creations";
+import { LOOK } from "../../game/look.testing";
+import {
+  MODE_NAMES,
+  advised,
+  isAdvised,
+  loadRules,
+  saveRules,
+} from "../../game/match-rules";
 import { myName } from "../../game/my-name";
 import { loadSettings } from "../../game/settings";
 import type { Lobby } from "../../net/online.service";
@@ -25,6 +33,13 @@ const outcome = { won: true, score: 1 };
 const own = (more: Partial<SavedMap> = {}): SavedMap => ({
   ...{ id: "carte1", name: "Le Bar", plan: SAMPLES.moyenne, photo: "" },
   ...{ touched: 0, before: null, ...more },
+});
+
+/** Personne devant le miroir : aucune pièce ne se charge */
+const glass = () => ({
+  ...{ catalog: vi.fn(() => Promise.reject(new Error("vide"))) },
+  ...{ wear: vi.fn(), live: vi.fn(), run: vi.fn(), frame: vi.fn() },
+  ...{ portrait: vi.fn(), say: vi.fn(), close: vi.fn() },
 });
 
 const setup = (
@@ -42,6 +57,7 @@ const setup = (
   };
   const desk = {
     ...{ online, playing: () => playing, prefs: () => prefs },
+    mirror: glass(),
     maps: () => maps,
     tune: (next: VrPrefs) => (prefs = next),
     launch: (what: Launch) => launched.push(what),
@@ -332,5 +348,59 @@ describe("les menus du casque", () => {
     const none = setup(null, []);
     none.press("Vos cartes");
     expect(none.texts().join()).toContain("Aucune carte");
+  });
+
+  it("propose ses personnages avant la troupe, et de les modifier", () => {
+    const made = {
+      ...{ id: "moi", name: "Zoé", voice: "bruno" as const, portrait: "" },
+      look: LOOK,
+    };
+    putCreation(made);
+    saveLoadout({ ...loadLoadout(), cast: null, made: null });
+    const { menu, press, buttons } = setup();
+    press("Personnage");
+    press("›");
+    expect(loadLoadout().made).toBe("moi");
+    expect(buttons().find(({ label }) => label === "Modifier")!.off).toBe(
+      false,
+    );
+    press("Modifier");
+    expect(menu.page).toBe("maker");
+    expect(menu.back()).toBe(true);
+    expect(menu.page).toBe("cast");
+    press("‹");
+    expect(loadLoadout()).toMatchObject({ cast: null, made: null });
+  });
+
+  it("règle la partie comme sur les autres écrans, dans chaque mode", () => {
+    for (const mode of Object.keys(MODE_NAMES) as GameMode[]) {
+      saveRules(advised(mode));
+      const { menu, press, buttons } = setup();
+      press("Jouer");
+      press("Règles");
+      const places = buttons().map(({ at }) => `${at.x} ${at.y}`);
+      expect(new Set(places).size, mode).toBe(places.length);
+      press("›");
+      expect(isAdvised(loadRules()), mode).toBe(false);
+      press("Conseillées");
+      expect(isAdvised(loadRules()), mode).toBe(true);
+      press("Valider");
+      expect(menu.page).toBe("solo");
+    }
+  });
+
+  it("l'hôte apporte une de ses cartes, avec un mode qu'elle permet", () => {
+    saveRules(advised("heist"));
+    saveLoadout({ ...loadLoadout(), map: "karaoke", mine: null });
+    const { menu, press, lobby, online } = setup();
+    lobby.set(room(true, [seat("Ana"), seat("Bob")]));
+    menu.go("lobby");
+    // (après la dernière carte du jeu viennent les siennes)
+    press("›");
+    expect(loadLoadout().mine).toBe("carte1");
+    expect(modesOf(SAMPLES.moyenne)).toContain(loadRules().mode);
+    expect(online.refresh).toHaveBeenCalled();
+    press("›");
+    expect(loadLoadout()).toMatchObject({ map: null, mine: null });
   });
 });

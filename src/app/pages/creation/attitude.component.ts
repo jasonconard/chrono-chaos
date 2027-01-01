@@ -4,25 +4,9 @@ import {
   input,
   output,
 } from "@angular/core";
+import { GAIT_NAMES, MOOD_NAMES, POSE_NAMES } from "../../game/look-names";
 import { GAITS, type GaitId } from "../../sim/gait";
 import { MOODS, type Mood, POSES, type Pose } from "../../sim/look";
-
-const POSE_NAMES: Readonly<Record<Pose, string>> = {
-  ...{ detendue: "Détendue", fiere: "Fière", bagarreuse: "Bagarreuse" },
-  ...{ timide: "Timide", heroique: "Héroïque", nonchalante: "Nonchalante" },
-};
-const MOOD_NAMES: Readonly<Record<Mood, string>> = {
-  ...{ neutre: "Neutre", joie: "Joyeuse", colere: "Fâchée" },
-  ...{ surprise: "Surprise", clin: "Complice", moue: "Boudeuse" },
-};
-
-const GAIT_NAMES: Readonly<Record<GaitId, string>> = {
-  ...{ balourd: "Balourd", gorille: "Gorille", patte: "Patte folle" },
-  ...{ savant: "Savant fou", cour: "De cour", ninja: "Ninja" },
-  ...{ danseur: "Danseur", militaire: "Militaire", robot: "Robot" },
-  ...{ cowboy: "Cow-boy", marin: "Marin", trouillard: "Trouillard" },
-  macabre: "Danse macabre",
-};
 
 /** Sa façon de se tenir et son air habituel, dans les menus ; sa course, en partie */
 @Component({

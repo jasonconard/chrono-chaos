@@ -1,4 +1,5 @@
-import type { Hex, Tint } from "../sim/look";
+import type { Hex, Slot, Tint } from "../sim/look";
+import type { Dyed } from "./look-draft";
 
 /** Une couleur proposée, et son nom */
 export type Swatch = readonly [hex: Hex, name: string];
@@ -130,6 +131,13 @@ export const PALETTES: Readonly<Record<PaletteId, readonly Swatch[]>> = {
     ["#7a4fa8", "Violet"],
   ],
 };
+
+/** Ce qu'on propose pour cette couleur ; les mèches d'une coiffure sont des cheveux */
+export function paletteOf(id: Dyed, slot: Slot): readonly Swatch[] {
+  const cloth = id === "tissu1" || id === "tissu2";
+  const strands = id === "tissu1" && slot === "coiffure";
+  return PALETTES[strands ? "cheveux" : cloth ? "tissu" : id];
+}
 
 /** Une couleur libre, rangée sur les crans de trois jauges */
 export interface Notches {

@@ -43,6 +43,7 @@ import {
   strike,
   wear,
 } from "../../game/look-draft";
+import { SLOT_HINTS } from "../../game/look-names";
 import { randomFace, randomLook, randomName } from "../../game/look-random";
 import { loadSettings } from "../../game/settings";
 import { firstPad, stick } from "../../input/gamepad";
@@ -91,7 +92,7 @@ import {
   slotOf,
   stepsOf,
   tabsOf,
-} from "./sections";
+} from "../../game/look-sections";
 import { SilhouetteComponent } from "./silhouette.component";
 import { STUDIO, type Stage } from "./studio";
 
@@ -104,14 +105,6 @@ const REFUSED: Question = {
   title: "Pas enregistré",
   text: "Cet appareil a refusé l’enregistrement : son stockage est plein ou bloqué. Rien n’a été perdu ici.",
   yes: "Compris",
-};
-
-const HINTS: Partial<Record<Slot, string>> = {
-  haut: "Choisir un haut enlève la tenue complète.",
-  bas: "Choisir un bas enlève la tenue complète.",
-  jambes:
-    "Cachées pour l’instant : il faut une jupe, un short ou une robe pour les voir.",
-  chaussures: "Cachées pour l’instant : cette tenue a ses propres bottes.",
 };
 
 /** L'écran où le joueur crée son personnage, ou en modifie un */
@@ -202,7 +195,7 @@ export class CreationComponent {
   /** Pourquoi ce qu'on choisit ici ne se voit pas */
   protected readonly hint = computed(() => {
     const [look, slot, catalog] = [this.look()!, this.slot()!, this.catalog()!];
-    return isHidden(look, slot, catalog) ? (HINTS[slot] ?? "") : "";
+    return isHidden(look, slot, catalog) ? (SLOT_HINTS[slot] ?? "") : "";
   });
   /** Un uniforme d'école garde la poitrine du corps */
   protected readonly locked = computed(() => {

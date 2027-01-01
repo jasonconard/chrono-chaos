@@ -12,12 +12,12 @@ import {
 } from "@angular/core";
 import {
   type Notches,
-  PALETTES,
-  type PaletteId,
   hexOf,
   notchesOf,
+  paletteOf,
 } from "../../game/look-colors";
 import type { Dyed } from "../../game/look-draft";
+import { colorNames } from "../../game/look-names";
 import { IconComponent } from "../../shared/icon.component";
 import type { Hex, Slot } from "../../sim/look";
 
@@ -27,10 +27,6 @@ export interface Target {
   readonly hex: Hex;
 }
 
-const NAMES: Readonly<Record<Dyed, string>> = {
-  ...{ peau: "Peau", cheveux: "Cheveux", iris: "Iris", levres: "Lèvres" },
-  ...{ paupieres: "Paupières", tissu1: "Tissu", tissu2: "Détails" },
-};
 const GAUGES = [
   { key: "hue", name: "Teinte", min: 0, max: 350, step: 10, unit: "°" },
   { key: "vivid", name: "Éclat", min: 0, max: 100, step: 5, unit: "%" },
@@ -108,10 +104,7 @@ export class ColorsComponent {
   /** La même, tirée des jauges : elles glissent */
   readonly mixed = output<Target>();
   readonly slot = input.required<Slot>();
-  /** (le tissu d'une coiffure sert à ses mèches) */
-  protected readonly names = computed(() =>
-    this.slot() === "coiffure" ? { ...NAMES, tissu1: "Mèches" } : NAMES,
-  );
+  protected readonly names = computed(() => colorNames(this.slot()));
   protected readonly free = signal(false);
   protected readonly chosen = signal<Dyed | null>(null);
   protected readonly current = computed(
@@ -120,11 +113,8 @@ export class ColorsComponent {
       this.targets()[0],
   );
   protected readonly palette = computed(() => {
-    const id = this.current()?.id;
-    const cloth = !id || id === "tissu1" || id === "tissu2";
-    const strands = id === "tissu1" && this.slot() === "coiffure";
-    const key: PaletteId = strands ? "cheveux" : cloth ? "tissu" : id;
-    return PALETTES[key];
+    const id = this.current()?.id ?? "tissu1";
+    return paletteOf(id, this.slot());
   });
   /** (un gris n'a plus de teinte : on garde celle de la jauge) */
   private readonly notches = linkedSignal<Hex, Notches>({
