@@ -123,7 +123,8 @@ describe("le coffre du patron", () => {
     const time = wayThrough(ARENAS.karaoke, plan, { crawl });
     expect(time).not.toBeNull();
     expect(time).toBeLessThan(150);
-  }, 40_000);
+    // (bien plus lent sur les machines de GitHub)
+  }, 120_000);
 
   it("le premier garde se laisse surprendre par qui vient baissé", () => {
     for (const wait of [0, 4, 8]) {

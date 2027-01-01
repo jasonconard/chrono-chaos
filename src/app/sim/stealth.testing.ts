@@ -10,6 +10,12 @@ const TICK = 0.25;
 /** On ne frôle pas un garde (m) */
 const APART = 0.75;
 
+/** Un regard, à 10 cm près, et les cases qu'on sait déjà vues ou non */
+interface View {
+  readonly eye: Eye;
+  readonly seen: Map<number, boolean>;
+}
+
 type Place = Pick<Eye, "x" | "y" | "z">;
 
 /** Une infiltration avec ses gardes ; personne d'autre */
@@ -32,8 +38,17 @@ export function wayThrough(
   const world = heist(room, plan);
   const { nav } = world;
   const late = Math.round(slack / TICK);
-  const trace: Eye[][] = [];
-  const turned: number[][] = [];
+  const trace: View[][] = [];
+  const turned: View[][] = [];
+  // (un même regard revient à chaque ronde : on ne le calcule qu'une fois)
+  const views = new Map<string, View>();
+  const viewOf = (key: string, eye: Eye): View => {
+    let view = views.get(key);
+    if (!view) {
+      views.set(key, (view = { eye, seen: new Map() }));
+    }
+    return view;
+  };
   const lenses = world.stealth!.lenses.map((lens) => ({ ...lens }));
   for (let k = 0; k <= most / TICK + late; k++) {
     trace.push(
@@ -42,10 +57,15 @@ export function wayThrough(
         .map(({ fighter: { body } }) => {
           const eye = { x: 0, y: 0, z: 0, yaw: body.yaw };
           eyeOf(body, eye);
-          return eye;
+          const at = [eye.x, eye.y, eye.z, eye.yaw].map((v) => v.toFixed(1));
+          return viewOf(at.join(), eye);
         }),
     );
-    turned.push(world.stealth!.lenses.map(({ yaw }) => yaw));
+    turned.push(
+      world.stealth!.lenses.map(({ yaw }, i) =>
+        viewOf(`${i}:${yaw.toFixed(1)}`, { x: 0, y: 0, z: 0, yaw }),
+      ),
+    );
     for (let i = 0; i < 60 * TICK; i++) {
       stepWorld(world, command(), 1 / 60, () => {});
     }
@@ -53,38 +73,34 @@ export function wayThrough(
   const me = createPlayer({ x: 0, y: 0, z: 0, yaw: 0 });
   me.stance.mode = "crouch";
   const { blocks } = world.room;
-  const known = new Map<string, boolean>();
-  const sees = (eye: Eye, cell: number): boolean => {
+  const sees = ({ eye, seen: known }: View, cell: number): boolean => {
     const [x, y, z] = [nav.x(cell), nav.height(cell), nav.z(cell)];
     if (Math.hypot(eye.x - x, eye.z - z) < APART) {
       return Math.abs(eye.y - 1.6 - y) < 1.5;
     }
-    const at = [eye.x, eye.y, eye.z, eye.yaw].map((v) => v.toFixed(1));
-    const key = `${cell},${at.join()}`;
-    let seen = known.get(key);
+    let seen = known.get(cell);
     if (seen === undefined) {
       Object.assign(me, { x, y, z });
       seen = sightOf(eye, me, { blocks }) > 0;
-      known.set(key, seen);
+      known.set(cell, seen);
     }
     return seen;
   };
-  const filmed = (yaw: number, i: number, cell: number): boolean => {
-    const key = `${cell}:${i}:${yaw.toFixed(1)}`;
-    let seen = known.get(key);
+  const filmed = (view: View, i: number, cell: number): boolean => {
+    let seen = view.seen.get(cell);
     if (seen === undefined) {
-      const lens = Object.assign(lenses[i]!, { yaw });
+      const lens = Object.assign(lenses[i]!, { yaw: view.eye.yaw });
       const [x, y, z] = [nav.x(cell), nav.height(cell), nav.z(cell)];
       seen = lensSees(lens, Object.assign(me, { x, y, z }), { blocks });
-      known.set(key, seen);
+      view.seen.set(cell, seen);
     }
     return seen;
   };
   const safe = (cell: number, k: number) =>
     [k - late, k, k + late].every(
       (at) =>
-        !trace[at]?.some((eye) => sees(eye, cell)) &&
-        !turned[at]?.some((yaw, i) => filmed(yaw, i, cell)),
+        !trace[at]?.some((view) => sees(view, cell)) &&
+        !turned[at]?.some((view, i) => filmed(view, i, cell)),
     );
   const ways = new Map<number, number[]>();
   const around = (cell: number): number[] => {
