@@ -1471,8 +1471,10 @@ export class Shooting {
   /** Une balle ou une flèche arrive : éclats, tache, et cible qui sonne */
   private land(hit: ShotHit, down: boolean, mine: boolean, mark = true): void {
     const { fighter, target, bull } = hit;
+    // (dans un casque, ses propres gouttes lui passeraient devant les yeux)
+    const close = fighter === this.world.me && this.hands.loose;
     if (this.gore && fighter) {
-      if (fighter.safe <= 0) {
+      if (fighter.safe <= 0 && !close) {
         this.gore.spray(hit, bloodOf(fighter));
       }
     } else if (fighter !== this.world.me) {

@@ -13,22 +13,19 @@ import {
   viewChild,
 } from "@angular/core";
 import { RouterLink } from "@angular/router";
-import { GameRuntime } from "../../game/game-runtime";
-import { loadLoadout } from "../../game/loadout";
-import { FIRST_RULES } from "../../game/match-rules";
-import { loadSettings } from "../../game/settings";
-import { DEFAULT_SET } from "../../sim/armory";
+import { loadLoadout, saveLoadout } from "../../game/loadout";
+import { OnlineService } from "../../net/online.service";
+import { MenuMusic } from "../../shared/menu-music";
+import { UiFeel } from "../../shared/ui-feel";
 import { MAPS, knownMap } from "../../sim/maps";
 import { type Report, crowdName, linesOf, reportText } from "../../vr/measures";
-import { type VrPrefs, loadPrefs, savePrefs } from "../../vr/prefs";
+import type { Launch } from "../../vr/menu/menu";
+import { Shell } from "../../vr/shell";
 import { hasHeadset, openSession } from "../../vr/support";
-
-/** Deux images à dessiner au lieu d'une : moins de monde qu'à l'écran */
-const BOTS = 5;
 
 type Step = "loading" | "ready" | "inside" | "none" | "failed";
 
-/** L'entrée du casque : une carte où se promener, ses réglages, puis ce qu'on y a mesuré */
+/** L'entrée du casque : tout le reste se choisit dedans ; en sortant, ce qu'on y a mesuré */
 @Component({
   selector: "app-headset",
   imports: [RouterLink],
@@ -37,49 +34,49 @@ type Step = "loading" | "ready" | "inside" | "none" | "failed";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeadsetComponent {
-  /** #/casque?carte=town */
+  /** #/casque?carte=town : visiter cette carte ; entrainement : le stand de tir */
   readonly carte = input<string>();
-  /** Contre des bots, avec le set d'armes choisi au menu : #/casque?partie=town */
+  /** #/casque?partie=town : contre des bots, tout de suite */
   readonly partie = input<string>();
-  protected readonly fight = computed(() => knownMap(this.partie()));
-  protected readonly map = computed(
-    () => this.fight() ?? knownMap(this.carte()) ?? "town",
-  );
-  /** Le revolver en main, face aux cibles : #/casque?carte=entrainement */
-  protected readonly range = computed(
-    () => !this.fight() && this.carte() === "entrainement",
-  );
-  protected readonly armed = computed(() => this.range() || !!this.fight());
-  protected readonly name = computed(() =>
-    this.range() ? "Stand de tir" : MAPS[this.map()].name,
-  );
+  /** Ce qui s'ouvre en entrant ; nul : les menus */
+  private readonly first = computed((): Launch | null => {
+    const visit = knownMap(this.carte());
+    return knownMap(this.partie())
+      ? { kind: "solo" }
+      : this.carte() === "entrainement"
+        ? { kind: "range" }
+        : visit && { kind: "visit", map: visit };
+  });
+  protected readonly name = computed(() => {
+    const first = this.first();
+    const map = knownMap(this.partie());
+    return first === null
+      ? "En VR"
+      : first.kind === "range"
+        ? "Stand de tir"
+        : MAPS[first.kind === "visit" ? first.map : map!].name;
+  });
   protected readonly step = signal<Step>("loading");
   /** Le casque a refusé de s'ouvrir */
   protected readonly refused = signal(false);
   protected readonly report = signal<Report | null>(null);
   protected readonly copied = signal(false);
-  protected readonly prefs = signal(loadPrefs());
-  protected readonly choices = [
-    { key: "seated", label: "Position", off: "Debout", on: "Assis" },
-    { key: "smooth", label: "Tourner", off: "Par crans", on: "D’un trait" },
-    { key: "vignette", label: "Bords sombres", off: "Non", on: "En marchant" },
-  ] as const satisfies readonly {
-    key: keyof VrPrefs;
-    [text: string]: string;
-  }[];
   protected readonly crowdName = crowdName;
   protected readonly linesOf = linesOf;
   private readonly canvas =
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
-  private runtime: GameRuntime | null = null;
+  private readonly online = inject(OnlineService);
+  private readonly music = inject(MenuMusic);
+  private readonly feel = inject(UiFeel);
+  private shell: Shell | null = null;
   private left = false;
-  /** L'adresse pour laquelle la carte a été chargée */
+  /** L'adresse pour laquelle la page a été ouverte */
   private asked: string | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.left = true;
-      this.runtime?.dispose();
+      this.shell?.dispose();
     });
     afterNextRender(() => void this.load());
     // (une autre adresse dans le même onglet garde cette page : elle repart de zéro)
@@ -101,29 +98,19 @@ export class HeadsetComponent {
     if (this.left) {
       return;
     }
-    const canvas = this.canvas().nativeElement;
-    const nothing = () => undefined;
     try {
-      const runtime = await GameRuntime.start({
-        ...{ canvas, surface: canvas, headset: true },
-        // (WebGPU dans un casque est encore trop récent)
-        ...{ forceWebGL: true, settings: loadSettings() },
-        loadout: {
-          ...{ ...loadLoadout(), map: this.map() },
-          ...(this.range() ? { set: DEFAULT_SET } : {}),
-        },
-        ...{ visit: this.armed() ? null : this.map(), counts: false },
-        rules: this.fight() ? { ...FIRST_RULES, bots: BOTS } : null,
-        ...{ trial: null, quest: null, craft: null },
-        ...{ free: null, party: null, split: () => false },
-        ...{ onStats: nothing, onHud: nothing, onStick: nothing },
-        ...{ onRadar: nothing, onWatch: nothing, onPress: nothing },
+      const shell = await Shell.create({
+        canvas: this.canvas().nativeElement,
+        online: this.online,
+        music: (on) => this.music.wear(on),
+        cue: (name) => this.feel.play(name),
+        report: (report) => this.report.set(report),
       });
       if (this.left) {
-        runtime.dispose();
+        shell.dispose();
         return;
       }
-      this.runtime = runtime;
+      this.shell = shell;
       this.step.set("ready");
     } catch (error) {
       console.error(error);
@@ -131,24 +118,25 @@ export class HeadsetComponent {
     }
   }
 
-  protected choose(key: keyof VrPrefs, on: boolean) {
-    this.prefs.update((prefs) => ({ ...prefs, [key]: on }));
-    savePrefs(this.prefs());
-  }
-
   protected async enter() {
-    const { runtime } = this;
-    if (!runtime || this.step() !== "ready") {
+    const { shell } = this;
+    if (!shell || this.step() !== "ready") {
       return;
     }
     this.step.set("inside");
     this.refused.set(false);
     this.copied.set(false);
+    const map = knownMap(this.partie());
+    if (map) {
+      saveLoadout({ ...loadLoadout(), map });
+    }
+    // (revenu au salon, on y retourne)
+    const grouped = this.online.lobby().step === "lobby";
     let session: XRSession | null = null;
     try {
       // (rien à attendre avant : le navigateur exige que ce soit dans l'appui)
       session = await openSession();
-      this.report.set(await runtime.wear(session, this.prefs()));
+      await shell.enter(session, grouped ? null : this.first());
     } catch (error) {
       console.error(error);
       this.refused.set(true);

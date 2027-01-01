@@ -8,6 +8,7 @@ import {
   ShapeGeometry,
   Vector3,
 } from "three/webgpu";
+import { eyeIn } from "./eye-in";
 
 const HIDDEN = new Matrix4().makeScale(0, 0, 0);
 /** Au-dessus de la tête (m) */
@@ -49,9 +50,9 @@ export class AlliesView {
   ): void {
     const { dummy, mesh } = this;
     if (head) {
-      const size = Math.max(1, head.distanceTo(camera.position) * GROW);
+      const size = Math.max(1, head.distanceTo(eyeIn(camera)) * GROW);
       dummy.position.set(head.x, head.y + ABOVE + size * 0.06, head.z);
-      dummy.quaternion.copy(camera.quaternion);
+      camera.getWorldQuaternion(dummy.quaternion);
       dummy.scale.setScalar(size);
       dummy.updateMatrix();
     }

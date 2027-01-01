@@ -12,7 +12,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 
 | Sujet | Détail |
 | --- | --- |
-| Visite en VR, étape 2 | Stand de tir et partie contre cinq bots validés sur le Quest 3, fluides. Toutes les armes en place le 1er janvier 2027 : gestes et angles à essayer au casque. Ensuite : les menus et le jeu en ligne ([cadrage](docs/plans/2026-12-28-visite-vr.md)) |
+| Visite en VR, étape 2 | Parties contre des bots et armes validées sur le Quest 3. Menus dans le casque et jeu en ligne en place le 1er janvier 2027, menus et parties essayés sur le Quest 3 (« hyper fluide ») ; à essayer : douze combattants, puis le jeu en ligne à deux. Manquent encore en VR : la Ligue et les défis, ses propres cartes en solo, le radar, la tourelle et les écrans de surveillance ([plan](docs/plans/2027-01-01-menus-et-ligne-vr.md)) ([cadrage](docs/plans/2026-12-28-visite-vr.md)) |
 | Lecteur de musique | Codé le 31 décembre 2026 : écouter, choisir pour les menus et chaque carte, changer en pause. Sorti en 0.1.21 ; à écouter sur le téléphone ([plan](docs/plans/2026-12-31-lecteur-de-musique.md)) |
 | Infiltration | Nouveau genre de défi, de A à B sans se faire voir, à Karaoké-chō d'abord, pour préparer le mode Histoire. Cadrage et maquettes validés le 31 décembre 2026 ; défi jouable à essayer sur `#/jeu?epreuve=coffre-du-patron`, avec des gardes d'essai ; restent les caméras, l'équipe de sécurité et le réglage ([plan](docs/plans/2026-12-31-infiltration.md)) |
 | Mode Histoire | À cadrer, sans date |

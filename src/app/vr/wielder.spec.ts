@@ -4,7 +4,7 @@ import { ARMS } from "../sim/armory";
 import { ROOM } from "../sim/room";
 import { type WeaponId, createWeapon } from "../sim/weapon";
 import { createWorld } from "../sim/world";
-import { type Arms, Wielder } from "./wielder";
+import { type Arms, Wielder, createPalm } from "./wielder";
 
 const DT = 1 / 72;
 const pad = (...pressed: number[]) => ({
@@ -24,10 +24,14 @@ const setup = (id: WeaponId) => {
     turn: null,
     loosen: () => undefined,
     clasp: vi.fn(),
+    stow: () => undefined,
   };
   rig.add(arms.root.add(arms.grips.right, arms.grips.left));
   new Scene().add(rig);
-  const wielder = new Wielder(arms, world);
+  const wielder = new Wielder(arms, world, {
+    left: createPalm(),
+    right: createPalm(),
+  });
   const { left, right } = wielder.palms;
   right.at.set(0.15, 1.3, -0.3);
   left.at.set(-0.2, 1.2, -0.3);

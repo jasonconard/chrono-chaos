@@ -56,6 +56,17 @@ describe("l'écran titre", () => {
     ]);
   });
 
+  it("propose la VR dans un casque, pas sur un téléphone", async () => {
+    const shown = async (userAgent: string) => {
+      const xr = { isSessionSupported: () => Promise.resolve(true) };
+      vi.stubGlobal("navigator", { ...navigator, userAgent, xr });
+      const { page } = await show();
+      return page.querySelector('a[href="/casque"]') !== null;
+    };
+    expect(await shown("Mozilla/5.0 (Linux; Android 14; Pixel 8)")).toBe(false);
+    expect(await shown("X11; Linux; Quest 3 OculusBrowser/40")).toBe(true);
+  });
+
   it("rejoue sur une carte inventée, si l'on en a pris une dans l'Arcade", async () => {
     localStorage.setItem("fps-loadout", '{"map":"castle","invented":true}');
     const go = vi.spyOn(TestBed.inject(Router), "navigate");

@@ -22,6 +22,7 @@ import { lay, take } from "./pickups";
 import { fetched, plant } from "./quiver";
 import { neckOf } from "./neck";
 import { PERKS } from "./perks";
+import { clampPitch } from "./player";
 import type { Mode } from "./stance";
 import { damageAt, flightOf, heft } from "./weapon";
 import {
@@ -62,8 +63,12 @@ const isNumber = (v: unknown): v is number =>
 
 const round = (v: number) => Math.round(v * 1000) / 1000;
 
-export function packPose({ body, weapon }: Fighter): Pose {
-  const { x, y, z, yaw, pitch, vx, vz, grounded, stance } = body;
+export function packPose({ body, weapon, aim }: Fighter): Pose {
+  const { x, y, z, vx, vz, grounded, stance } = body;
+  // (au casque, les autres le voient pointer son arme là où va la main)
+  const hand = weapon.def.melee ? null : aim;
+  const yaw = hand ? Math.atan2(-hand.dx, -hand.dz) : body.yaw;
+  const pitch = hand ? clampPitch(Math.asin(hand.dy)) : body.pitch;
   const { mode, hidden, side, drop, leanX, leanZ, cover } = stance;
   const flags = (grounded ? 1 : 0) + (hidden ? 2 : 0) + (side > 0 ? 4 : 0);
   return [

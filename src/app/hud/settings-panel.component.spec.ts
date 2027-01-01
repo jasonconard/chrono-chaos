@@ -2,7 +2,6 @@ import { TestBed } from "@angular/core/testing";
 import { provideRouter } from "@angular/router";
 import { DEFAULTS, Settings } from "../game/settings";
 import { allowGyro, wakeGyro } from "../shared/gyro-access";
-import { MAP_IDS } from "../sim/maps";
 import { SettingsPanelComponent } from "./settings-panel.component";
 
 describe("le panneau des réglages", () => {
@@ -68,10 +67,10 @@ describe("le panneau des réglages", () => {
       fixture.componentRef.setInput("lab", true);
       await fixture.whenStable();
       const page = fixture.nativeElement as HTMLElement;
-      return page.querySelectorAll('[aria-label="Visite en VR"] a').length;
+      return page.querySelectorAll('[aria-label="Jouer en VR"] a').length;
     };
     expect(await visit(false)).toBe(0);
-    expect(await visit(true)).toBe(MAP_IDS.length);
+    expect(await visit(true)).toBe(1);
   });
 
   it("dit « Non » au premier cran", async () => {

@@ -1,5 +1,5 @@
 /** Sans O ni 0, ni I ni 1 : un code se dicte sans se tromper */
-const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+export const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 export const CODE_LENGTH = 5;
 
 export const randomCode = (random: () => number = Math.random): string =>

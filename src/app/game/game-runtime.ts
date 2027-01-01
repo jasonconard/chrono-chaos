@@ -9,10 +9,10 @@ import { createMotionSensor } from "../input/motion-sensors";
 import { KeyboardMouseSource } from "../input/keyboard-mouse";
 import { StickView, TouchButton, TouchSource } from "../input/touch";
 import type { LinkInfo } from "../net/link";
-import type { Party, Play } from "../net/play";
+import type { Party, Play, PlayState } from "../net/play";
 import { Vector3 } from "three/webgpu";
 import { CharacterView } from "../render/character-view";
-import { disposeTree } from "../render/dispose";
+import { disposeTree, unweave } from "../render/dispose";
 import { pixelRatio } from "../render/pixel-ratio";
 import { CreatedRenderer, createRenderer } from "../render/renderer-factory";
 import { followZoom } from "../render/fov";
@@ -21,10 +21,16 @@ import { findCover } from "../sim/cover";
 import { FixedLoop, STEP } from "../sim/fixed-loop";
 import { ROOM } from "../sim/room";
 import { ARENAS } from "../sim/arenas";
-import { MAPS, MapId, drawMap, knownMap } from "../sim/maps";
+import { MAPS, MapId, drawMap, knownMap, packedBots } from "../sim/maps";
 import { boostOf } from "../sim/boosts";
 import type { Fighter } from "../sim/fighter";
-import { World, WorldEvent, createWorld, restart } from "../sim/world";
+import {
+  World,
+  WorldEvent,
+  createWorld,
+  restart,
+  type GameMode,
+} from "../sim/world";
 import { Award, Tally } from "../sim/feats";
 import { nextWeapon } from "../sim/arsenal";
 import { allied, isOut } from "../sim/score";
@@ -60,9 +66,7 @@ import { WatchReader, type WatchSigns } from "./watch-signs";
 import type { Pose } from "./walker";
 import { Spectator } from "./spectator";
 import { aimCamera } from "./vantage";
-import type { Headset } from "../vr/headset";
-import type { Report } from "../vr/measures";
-import type { VrPrefs } from "../vr/prefs";
+import type { Headset, HeadsetParts } from "../vr/headset";
 import {
   type DeathScene,
   DeathShow,
@@ -103,8 +107,11 @@ export interface RuntimeOptions {
   party: Party | null;
   /** Une image par œil, côte à côte */
   split: () => boolean;
-  /** On va la voir dans un casque (`wear`) : elle attend, et laisse la souris libre */
-  headset?: boolean;
+  /**
+   * Pour un casque (`mount`) : son moteur, qui survit à la partie et l'appelle à chaque image
+   * (`tick`). Elle attend, et laisse la souris libre.
+   */
+  headset?: CreatedRenderer;
   /** Deux fois par seconde */
   onStats: (stats: FrameStats, link: LinkInfo | null) => void;
   /** Seulement quand une valeur change */
@@ -284,11 +291,15 @@ export class GameRuntime {
     } else if (!coarse()) {
       void this.mouse.lock();
     }
-    void gpu.renderer.setAnimationLoop((now?: number) => this.frame(now));
+    if (!options.headset) {
+      void gpu.renderer.setAnimationLoop((now?: number) => this.tick(now));
+    }
   }
 
   static async start(options: RuntimeOptions): Promise<GameRuntime> {
-    const gpu = await createRenderer(options.canvas, options.forceWebGL);
+    const shared = options.headset;
+    const gpu =
+      shared ?? (await createRenderer(options.canvas, options.forceWebGL));
     try {
       const { party, loadout, visit, trial, craft, free, quest } = options;
       const chosen = free
@@ -324,7 +335,9 @@ export class GameRuntime {
               ? questWorld(quest, loadout, seed, loadCreations())
               : soloOf(
                   ...([loadout, map, rules, seed, loadCreations()] as const),
-                  craft ? crowdOf(craft.plan) : undefined,
+                  craft
+                    ? crowdOf(craft.plan)
+                    : options.headset && packedBots(map),
                 ),
       );
       if (free) {
@@ -336,7 +349,10 @@ export class GameRuntime {
       const loaded = performance.now();
       // Une première image cachée, éclair de tir compris : pas d'à-coup au premier tir
       gpu.renderer.shadowMap.enabled = true;
-      gpu.renderer.render(stage.scene, stage.camera);
+      if (!shared) {
+        // (dans un casque, rien ne se dessine hors de ses propres images)
+        gpu.renderer.render(stage.scene, stage.camera);
+      }
       if (craft) {
         const { report } = craft;
         report.paths = planned - born;
@@ -345,7 +361,9 @@ export class GameRuntime {
       }
       return new GameRuntime(options, gpu, stage, world, shooting);
     } catch (error) {
-      gpu.renderer.dispose();
+      if (!shared) {
+        gpu.renderer.dispose();
+      }
       throw error;
     }
   }
@@ -410,38 +428,52 @@ export class GameRuntime {
     this.updateHud();
   }
 
-  /**
-   * Dans le casque, jusqu'à ce qu'on en sorte ; rend ce qu'on y a mesuré. La session s'ouvre
-   * dans l'appui sur le bouton (vr/support.ts).
-   */
-  async wear(session: XRSession, prefs: VrPrefs): Promise<Report> {
+  /** Le casque prend la place de l'écran et des manettes */
+  mount(make: (parts: HeadsetParts) => Headset): Headset {
     const { gpu, stage, world, player, shooting } = this;
-    const { renderer } = gpu;
-    const { Headset } = await import("../vr/headset");
     const map = knownMap(world.room.id);
-    const headset = await Headset.open(session, prefs, {
-      ...{ renderer, stage, world, player, hands: shooting.hands },
-      map: map ? MAPS[map].name : "",
+    const headset = make({
+      ...{ renderer: gpu.renderer, stage, world, player },
+      ...{ hands: shooting.hands, rearm: () => this.rearm() },
+      map: this.options.craft?.plan.name ?? (map ? MAPS[map].name : ""),
       armed: this.options.visit === null,
       news: () => ({
         ...{ hurt: shooting.hurt, mark: shooting.mark, ranks: this.ranks },
+        notice: shooting.notice?.text ?? null,
+        waiting: this.net?.state ?? null,
       }),
-      rearm: () => this.rearm(),
-      again: () => this.restart(),
-      onEnd: () => (this.headset = null),
     });
     this.headset = headset;
     this.controls.plug(headset.pads);
     this.last = null;
     this.resume();
-    const report = await headset.closed;
-    // (sorti avant même d'être entré)
-    this.headset = null;
-    this.controls.unplug(headset.pads);
-    this.last = null;
-    this.pause();
-    this.fit();
-    return report;
+    return headset;
+  }
+
+  /** Le classement ; nul tant qu'on joue */
+  get ended(): readonly Rank[] | null {
+    return this.ranks;
+  }
+
+  /** Où en est la partie en ligne ; nul : on joue seul */
+  get online(): PlayState | null {
+    return this.net?.state ?? null;
+  }
+
+  get mode(): GameMode | null {
+    return this.world.match ? this.world.rules.mode : null;
+  }
+
+  /** Casque posé : en ligne, les autres doivent le savoir */
+  absent(on: boolean): void {
+    this.net?.away(on);
+  }
+
+  /** Un menu s'ouvre au casque : seul, tout s'arrête ; en ligne, la partie continue */
+  hold(on: boolean): void {
+    if (!this.net) {
+      this.shooting.pause(on);
+    }
   }
 
   /** Au stand de tir du casque : l'arme suivante, de tout l'arsenal */
@@ -723,16 +755,22 @@ export class GameRuntime {
   dispose(): void {
     document.removeEventListener("visibilitychange", this.onHidden);
     window.removeEventListener("pagehide", this.onLeave);
-    this.headset?.leave();
+    this.headset?.close();
+    this.headset = null;
     this.resize.disconnect();
     this.ledger?.leave();
     this.net?.leave();
     this.controls.dispose();
-    void this.gpu.renderer.setAnimationLoop(null);
     this.crowd.forEach((extra) => extra.dispose());
+    if (this.options.headset) {
+      unweave(this.stage.scene);
+    }
     this.shooting.dispose();
     this.stage.scene.children.slice().forEach((child) => disposeTree(child));
-    this.gpu.renderer.dispose();
+    if (!this.options.headset) {
+      void this.gpu.renderer.setAnimationLoop(null);
+      this.gpu.renderer.dispose();
+    }
   }
 
   /** Page fermée : les autres le savent tout de suite */
@@ -757,8 +795,8 @@ export class GameRuntime {
     }
   };
 
-  private frame(now = performance.now()): void {
-    // (three ne dit pas l'heure de la première image, en sortant du casque)
+  /** Une image */
+  tick(now = performance.now()): void {
     const elapsed = this.last === null ? 0 : (now - this.last) / 1000;
     this.last = now;
     const start = performance.now();
@@ -792,7 +830,9 @@ export class GameRuntime {
     if (headset) {
       headset.steer(actions, elapsed);
       // (casque posé : la carte attend avec lui)
-      elapsed = headset.still ? 0 : elapsed;
+      // (en ligne, elle n'attend personne)
+      const wait = headset.still || headset.asking;
+      elapsed = wait && !this.net ? 0 : elapsed;
     } else {
       // (l'image grossie, le regard ralentit d'autant)
       this.player.look(actions, this.slowdown() * (1 - this.zoom), elapsed);
@@ -1064,7 +1104,7 @@ export class GameRuntime {
     // (serrée de moitié par la page, l'image double retrouve la largeur de l'écran)
     const w = clientWidth / (this.options.split() ? 2 : 1);
     // (dans le casque, c'est lui qui fixe la taille des images)
-    if (w === 0 || h === 0 || this.headset) {
+    if (w === 0 || h === 0 || this.options.headset) {
       return;
     }
     const { renderer } = this.gpu;

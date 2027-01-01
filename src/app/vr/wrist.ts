@@ -7,7 +7,8 @@ import {
   SRGBColorSpace,
 } from "three/webgpu";
 
-const SIZE = { w: 640, h: 400 } as const;
+const SIZE = { w: 640, h: 400 };
+const FONT = '"Chakra Petch", "Arial Narrow", sans-serif';
 /** Redessiné aussi souvent (s) */
 const EVERY = 0.5;
 
@@ -19,15 +20,20 @@ export class Wrist {
   private age = EVERY;
 
   /** `wide` : sa largeur en vrai (m) ; `front` : il passe devant tout, voile compris */
-  constructor(wide = 0.22, front = false) {
+  constructor(
+    wide = 0.22,
+    front = false,
+    private readonly size = SIZE,
+  ) {
+    const { w, h } = size;
     const canvas = document.createElement("canvas");
-    canvas.width = SIZE.w;
-    canvas.height = SIZE.h;
+    canvas.width = w;
+    canvas.height = h;
     this.pen = canvas.getContext("2d")!;
     this.texture = new CanvasTexture(canvas);
     this.texture.colorSpace = SRGBColorSpace;
     this.mesh = new Mesh(
-      new PlaneGeometry(wide, (wide * SIZE.h) / SIZE.w),
+      new PlaneGeometry(wide, (wide * h) / w),
       new MeshBasicMaterial({
         ...{ map: this.texture, side: DoubleSide },
         ...{ fog: false, toneMapped: false },
@@ -51,17 +57,20 @@ export class Wrist {
     }
     this.age = 0;
     const { pen, texture } = this;
+    const { w, h } = this.size;
     const { title, lines } = write();
     pen.fillStyle = "#1b1420";
-    pen.fillRect(0, 0, SIZE.w, SIZE.h);
+    pen.fillRect(0, 0, w, h);
     pen.fillStyle = "#ffc94d";
-    pen.font = "bold 40px sans-serif";
-    pen.fillText(title, 28, 60, SIZE.w - 56);
+    pen.font = `700 40px ${FONT}`;
+    // (une annonce seule se centre)
+    const alone = lines.length === 0;
+    pen.textAlign = alone ? "center" : "left";
+    pen.fillText(title, alone ? w / 2 : 28, 60, w - 56);
+    pen.textAlign = "left";
     pen.fillStyle = "#ffffff";
-    pen.font = "28px sans-serif";
-    lines.forEach((line, i) =>
-      pen.fillText(line, 28, 116 + i * 44, SIZE.w - 56),
-    );
+    pen.font = `600 28px ${FONT}`;
+    lines.forEach((line, i) => pen.fillText(line, 28, 116 + i * 44, w - 56));
     texture.needsUpdate = true;
   }
 }

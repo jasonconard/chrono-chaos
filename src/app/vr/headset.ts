@@ -1,36 +1,30 @@
-import {
-  BoxGeometry,
-  Group,
-  Mesh,
-  MeshBasicMaterial,
-  Vector3,
-  type WebGPURenderer,
-} from "three/webgpu";
+import { Group, Vector3, type WebGPURenderer } from "three/webgpu";
 import type { LocalPlayer, View } from "../game/local-player";
 import { useHint } from "../game/use-hint";
 import { type Actions, emptyActions } from "../input/actions";
 import type { HitMark, Hurt } from "../game/hud-state";
 import { perilOf } from "../game/peril";
 import type { Rank } from "../game/standings";
-import type { PadLike } from "../input/gamepad";
 import { CharacterView } from "../render/character-view";
 import { disposeTree } from "../render/dispose";
+import type { PlayState } from "../net/play";
 import type { Stage } from "../render/stage";
 import { vigour } from "../game/colossus-tale";
 import type { Weapon } from "../sim/weapon";
 import type { World } from "../sim/world";
 import { guests, places } from "./company";
-import { endPage, fallenPage, wristPage } from "./board";
-import { Footing, blinded, headingOf } from "./footing";
+import { fallenPage, waitPage, wristPage } from "./board";
+import { Footing, blinded } from "./footing";
 import { Measures, type Report, crowdName, linesOf } from "./measures";
-import { type Held, VrPads } from "./pads";
+import { VrPads } from "./pads";
 import type { VrPrefs } from "./prefs";
 import { Veil } from "./veil";
+import { type Wearer, shake } from "./wearer";
 import { type Arms, Wielder } from "./wielder";
 import { Wrist } from "./wrist";
 
 /** Assez pour un Quest 3, et ce qu'on veut tenir */
-const RATE = 72;
+export const RATE = 72;
 /** Ce que la visite sait montrer : ni la tourelle, ni les écrans des caméras */
 const USES: ReadonlySet<string | null> = new Set([
   ...["Ouvrir", "Fermer", "Appuyer"],
@@ -48,26 +42,29 @@ export interface HeadsetParts {
   /** Pour jouer, ou en visite */
   readonly armed: boolean;
   readonly map: string;
-  /** Le dernier coup reçu, et le classement quand la partie est finie */
+  /**
+   * Le dernier coup reçu, le classement quand la partie est finie, ce qui s'annonce, et ce
+   * qu'on attend en ligne
+   */
   news(): {
     readonly hurt: Hurt | null;
     readonly mark: HitMark | null;
     readonly ranks: readonly Rank[] | null;
+    readonly notice: string | null;
+    readonly waiting: PlayState | null;
   };
   /** L'arme suivante de tout l'arsenal, au stand de tir */
   rearm(): void;
-  /** Une autre partie, les mêmes règles */
-  again(): void;
-  /** On en sort : plus aucune image n'est pour lui */
-  onEnd(): void;
 }
 
 /** Le grand panneau : sa largeur, à quelle distance, et plus bas que les yeux (m) */
 const BOARD = { wide: 1.3, far: 1.7, down: 0.05 } as const;
 /** À terre, on voit encore un peu ce qui se passe */
 const FAINT = 0.7;
-/** La partie finie, on ne la relance pas d'un appui en cours (s) */
-const PAUSE = 1.5;
+/** Menu ouvert, on voit encore où l'on est */
+const DIM = 0.45;
+/** Une annonce : sa largeur, sa distance, et plus bas que les yeux (m) ; elle suit sans hâte */
+const TOAST = { wide: 0.9, far: 1.6, down: 0.42, pace: 4 } as const;
 const CALM: Readonly<Actions> = emptyActions();
 /** Tendue ou armée à fond */
 const TAUT = { force: 0.35, time: 40 } as const;
@@ -78,50 +75,19 @@ const OUCH = { force: 1, time: 160 } as const;
 /** Le recul dans la main : force (0 à 1) et durée (ms) */
 const KNOCK = { force: 0.8, time: 70 } as const;
 
-interface Shaking {
-  readonly hapticActuators?: readonly {
-    pulse?(force: number, time: number): Promise<unknown>;
-  }[];
-}
-
-function shake(
-  pad: PadLike | null,
-  { force, time }: { readonly force: number; readonly time: number },
-): void {
-  const { hapticActuators } = (pad ?? {}) as Shaking;
-  void hapticActuators?.[0]?.pulse?.(force, time).catch(() => undefined);
-}
-
-/** Une manette, très simple : une poignée et un anneau */
-function handle(): Group {
-  const root = new Group();
-  const dark = new MeshBasicMaterial({ color: 0x3a3340 });
-  const light = new MeshBasicMaterial({ color: 0xffc94d });
-  const grip = new Mesh(new BoxGeometry(0.032, 0.036, 0.11), dark);
-  const top = new Mesh(new BoxGeometry(0.046, 0.022, 0.05), light);
-  top.position.set(0, 0.018, -0.06);
-  root.add(grip, top);
-  root.visible = false;
-  return root;
-}
-
 /** Le jeu vu dans un casque : il place les yeux et les mains, le jeu garde ses règles */
 export class Headset {
   readonly pads: VrPads;
-  /** Se résout quand on a quitté le casque */
-  readonly closed: Promise<Report>;
+  /** La pièce du joueur, posée dans la carte : un menu s'y accroche */
+  readonly rig = new Group();
+  /** Un menu est ouvert : les mains pointent, et ne jouent plus */
+  asking = false;
   private readonly footing: Footing;
-  private readonly rig = new Group();
-  private readonly hands = { left: handle(), right: handle() };
+  private readonly toast = new Wrist(TOAST.wide, true, { w: 900, h: 92 });
   private readonly veil = new Veil();
   private readonly wrist = new Wrist();
-  private readonly board = new Wrist(BOARD.wide, true);
+  private readonly board = new Wrist(BOARD.wide, true, { w: 800, h: 270 });
   private readonly measures: Measures;
-  private readonly held: { left: PadLike | null; right: PadLike | null } = {
-    ...{ left: null, right: null },
-  };
-  private readonly head = new Vector3(0, 1.6, 0);
-  private readonly gaze = new Vector3(0, 0, -1);
   private readonly to = new Vector3();
   private readonly wielder: Wielder;
   /** L'œil du jeu à la dernière image */
@@ -135,40 +101,36 @@ export class Headset {
   private mark = 0;
   /** Le dernier coup reçu déjà montré */
   private hurt = 0;
-  /** Depuis quand la partie est finie (s) */
-  private over = 0;
   /** Ses vrais genoux sont pliés, ou il finit de se relever */
   private knelt = false;
   private sunk = 0;
   /** Le cap et le regard donnés au jeu à la dernière image ; nul : pas encore */
   private faced: number | null = null;
   private moving = false;
-  /** Le casque voit la main gauche */
-  private tracked = false;
-  private away = true;
   private friends: CharacterView[] = [];
   private inviting = false;
   private ended = false;
 
-  private constructor(
-    private readonly session: XRSession,
-    private readonly prefs: VrPrefs,
+  constructor(
+    private readonly wearer: Wearer,
+    private prefs: VrPrefs,
     private readonly parts: HeadsetParts,
   ) {
     const { stage, hands: arms, armed, map } = parts;
-    this.pads = new VrPads(() => this.look(), prefs.smooth, armed);
+    this.pads = new VrPads(() => wearer.held, prefs.smooth, armed);
     this.pads.mayUse = () => USES.has(useHint(parts.world));
     this.footing = new Footing(prefs.seated);
-    this.measures = new Measures(map, session.frameRate ?? RATE);
+    this.measures = new Measures(map, wearer.session.frameRate ?? RATE);
     if (parts.world.match) {
       this.measures.crowd(parts.world.fighters.length - 1);
     }
-    const { rig, hands, veil, wrist } = this;
-    rig.add(stage.camera, hands.left, hands.right, wrist.mesh);
-    rig.add(this.board.mesh);
+    const { rig, veil, wrist } = this;
+    const { left, right } = wearer.hands;
+    rig.add(stage.camera, left, right, wrist.mesh);
+    rig.add(this.board.mesh, this.toast.mesh);
     this.hurt = parts.news().hurt?.id ?? 0;
     stage.scene.add(rig, veil.mesh);
-    this.wielder = new Wielder(arms, parts.world);
+    this.wielder = new Wielder(arms, parts.world, wearer.palms);
     if (armed) {
       // (toujours affichée : sa lumière ne doit jamais s'éteindre)
       arms.loosen(true);
@@ -177,68 +139,44 @@ export class Headset {
     } else {
       arms.root.removeFromParent();
     }
-    this.closed = new Promise((resolve) => {
-      session.addEventListener(
-        "end",
-        () => {
-          this.close();
-          resolve(this.measures.report());
-        },
-        { once: true },
-      );
-    });
   }
 
-  /** La session vient d'être ouverte, dans l'appui sur le bouton */
-  static async open(
-    session: XRSession,
-    prefs: VrPrefs,
-    parts: HeadsetParts,
-  ): Promise<Headset> {
-    const { xr } = parts.renderer;
-    // (avant three : à la fin, il redessine aussitôt, et l'image ne doit plus être la nôtre)
-    const headset = new Headset(session, prefs, parts);
-    xr.enabled = true;
-    await xr.setSession(session as never);
-    xr.getReferenceSpace()?.addEventListener("reset", () =>
-      headset.footing.recenter(),
-    );
-    // (ne jamais l'attendre, ni la demander avant : le Quest peut ne pas répondre, et resterait
-    // sur ses trois points)
-    if (session.supportedFrameRates?.includes(RATE)) {
-      session.updateTargetFrameRate(RATE).catch(() => undefined);
-    }
-    return headset;
-  }
-
-  /** On est ailleurs : le menu du casque est ouvert, ou il n'est plus sur la tête */
+  /** Le casque est posé, ou son menu ouvert */
   get still(): boolean {
-    return this.session.visibilityState !== "visible" || this.away;
+    return this.wearer.still;
+  }
+
+  /** Ses réglages ont changé en route */
+  refit(prefs: VrPrefs): void {
+    if (prefs.seated !== this.prefs.seated) {
+      this.footing.sit(prefs.seated);
+    }
+    this.pads.glide(prefs.smooth);
+    this.prefs = prefs;
+  }
+
+  /** Le casque a changé d'origine */
+  recenter(): void {
+    this.footing.recenter();
+  }
+
+  report(): Report {
+    return this.measures.report();
   }
 
   /** Avant la simulation : où il regarde, et les pas qu'il a faits dans sa pièce */
   steer(actions: Readonly<Actions>, elapsed: number): void {
-    const { footing, pads } = this;
+    const { footing, pads, wearer } = this;
     const { player, world } = this.parts;
-    const frame = this.parts.renderer.xr.getFrame() as XRFrame | null;
-    const space = this.parts.renderer.xr.getReferenceSpace();
-    const pose = (space && frame?.getViewerPose(space as never)) ?? null;
-    this.away = pose === null;
-    if (!pose) {
-      player.look(actions);
+    if (wearer.away) {
+      player.look(CALM);
       return;
     }
     const { ranks } = this.parts.news();
-    this.over = ranks ? this.over + elapsed : 0;
-    if (this.over > PAUSE && actions.jump) {
-      this.over = 0;
-      this.parts.again();
-    }
-    if (ranks) {
+    if (ranks || this.asking) {
       actions = CALM;
     }
-    const { position, orientation } = pose.transform;
-    const { yaw, pitch } = headingOf(orientation);
+    const { yaw, pitch, head } = wearer;
     const heading = player.heading();
     if (this.faced === null) {
       footing.yaw = heading - yaw;
@@ -248,29 +186,21 @@ export class Headset {
       footing.gather();
     }
     footing.yaw += pads.turned();
-    footing.track(position);
+    footing.track(head);
     pads.low = this.parts.armed && footing.low;
-    this.head.set(position.x, position.y, position.z);
-    this.gaze.set(
-      ...([-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch)] as const),
-      -Math.cos(yaw) * Math.cos(pitch),
-    );
     if (world.me.alive) {
       player.shift((body) => footing.walk(body, world.room.blocks));
     } else {
       footing.gather();
     }
     this.moving = Math.hypot(actions.moveX, actions.moveY) > 0.02;
-    this.grip(frame!, space as never);
-    if (this.parts.armed && !ranks) {
+    this.parts.hands.stow(this.asking);
+    if (this.parts.armed && !ranks && !this.asking) {
       actions = this.wield(actions, elapsed);
     }
     player.look(actions);
     this.faced = footing.yaw + yaw;
     player.face(this.faced, pitch);
-    if (pads.leaving) {
-      this.leave();
-    }
     if (pads.called()) {
       void this.invite();
     }
@@ -279,7 +209,7 @@ export class Headset {
 
   /** Après la simulation : la pièce se pose autour de ces yeux */
   place(eye: Readonly<View>, elapsed: number): void {
-    const { rig, veil, wrist, prefs, hands } = this;
+    const { rig, veil, wrist, prefs, wearer } = this;
     const { me, room } = this.parts.world;
     // (à terre, la vue ne tombe pas : on aurait la nausée)
     if (me.alive || !this.placed) {
@@ -291,44 +221,66 @@ export class Headset {
     this.settle();
     this.buzz();
     this.ache();
-    const head = rig.localToWorld(this.to.copy(this.head));
-    const lost = this.away || (me.alive && blinded(me.body, head, room.blocks));
+    const head = rig.localToWorld(this.to.copy(wearer.head));
+    const lost =
+      wearer.away || (me.alive && blinded(me.body, head, room.blocks));
     const { ranks } = this.parts.news();
-    const dim = lost ? 1 : me.alive && !ranks ? 0 : FAINT;
+    const dark = me.alive && !ranks ? 0 : FAINT;
+    const dim = lost ? 1 : Math.max(dark, this.asking ? DIM : 0);
     const peril = perilOf({ alive: me.alive, health: vigour(me) });
     veil.update(elapsed, prefs.vignette && this.moving, dim, peril);
-    this.present(elapsed, ranks);
+    this.present(elapsed, ranks !== null);
+    this.announce(elapsed);
     const { mesh } = wrist;
-    const { left } = hands;
+    const { left } = wearer.hands;
     mesh.position.copy(left.position).y += PANEL.up;
-    const reach = this.to.copy(mesh.position).sub(this.head);
+    const reach = this.to.copy(mesh.position).sub(wearer.head);
     const far = reach.length();
-    const seen = reach.dot(this.gaze) / Math.max(far, 1e-3) > PANEL.facing;
+    const seen = reach.dot(wearer.gaze) / Math.max(far, 1e-3) > PANEL.facing;
     const most = this.wielder.busy ? NEAR : PANEL.reach;
-    mesh.lookAt(rig.localToWorld(this.to.copy(this.head)));
-    wrist.update(elapsed, this.tracked && far < most && seen, () =>
-      this.write(),
-    );
+    mesh.lookAt(rig.localToWorld(this.to.copy(wearer.head)));
+    const shown = wearer.tracked && !this.asking && far < most && seen;
+    wrist.update(elapsed, shown, () => this.write());
   }
 
   /** Le grand panneau, posé devant soi quand il arrive : il ne suit pas la tête */
-  private present(elapsed: number, ranks: readonly Rank[] | null): void {
-    const { board, rig, head, gaze, to } = this;
-    const { world } = this.parts;
+  private present(elapsed: number, over: boolean): void {
+    const { board, rig, to, wearer } = this;
+    const { head, gaze } = wearer;
+    const { world, news } = this.parts;
     const { mesh } = board;
-    const shown = ranks !== null || (world.match !== null && !world.me.alive);
+    const wait = waitPage(news().waiting);
+    const fallen = world.match !== null && !world.me.alive;
+    const shown = !over && !this.asking && (wait !== null || fallen);
     if (shown && !mesh.visible) {
-      const flat = Math.hypot(gaze.x, gaze.z) || 1;
-      const k = BOARD.far / flat;
+      const k = BOARD.far / (Math.hypot(gaze.x, gaze.z) || 1);
       mesh.position.set(
         ...([head.x + gaze.x * k, head.y - BOARD.down] as const),
         head.z + gaze.z * k,
       );
       mesh.lookAt(rig.localToWorld(to.copy(head)));
     }
-    board.update(elapsed, shown, () =>
-      ranks ? endPage(ranks) : fallenPage(world),
+    board.update(
+      elapsed,
+      shown,
+      () => wait ?? fallenPage(world, news().waiting === null, news().notice),
     );
+  }
+
+  /** Ce que le jeu annonce, sous le regard ; il le suit avec un temps de retard */
+  private announce(elapsed: number): void {
+    const { toast, rig, to, wearer } = this;
+    const { head, yaw } = wearer;
+    const { mesh } = toast;
+    const { notice } = this.parts.news();
+    // (à terre, le grand panneau la dit)
+    const shown = notice !== null && !this.asking && !this.board.mesh.visible;
+    to.set(-Math.sin(yaw), 0, -Math.cos(yaw)).multiplyScalar(TOAST.far);
+    to.add(head).y -= TOAST.down;
+    const k = mesh.visible ? 1 - Math.exp(-TOAST.pace * elapsed) : 1;
+    mesh.position.lerp(to, k);
+    mesh.lookAt(rig.localToWorld(to.copy(head)));
+    toast.update(elapsed, shown, () => ({ title: notice ?? "", lines: [] }));
   }
 
   /** Touché : du rouge du côté d'où ça vient, et les deux manettes */
@@ -339,8 +291,8 @@ export class Headset {
     }
     this.hurt = hurt.id;
     this.veil.hit(hurt.angle);
-    shake(this.held.left, OUCH);
-    shake(this.held.right, OUCH);
+    shake(this.wearer.held.left, OUCH);
+    shake(this.wearer.held.right, OUCH);
   }
 
   /** Pose la pièce autour des yeux du jeu */
@@ -357,7 +309,8 @@ export class Headset {
     actions: Readonly<Actions>,
     elapsed: number,
   ): Readonly<Actions> {
-    const { wielder, hands, held, pads } = this;
+    const { wielder, pads, wearer } = this;
+    const { hands, held } = wearer;
     const { player, world, rearm } = this.parts;
     if (!world.match && actions.switchWeapon) {
       rearm();
@@ -373,7 +326,7 @@ export class Headset {
     if (this.placed) {
       // (la pièce vient peut-être de tourner d'un cran)
       this.settle();
-      wielder.aim(this.rig, this.gaze);
+      wielder.aim(this.rig, wearer.gaze);
       player.point(wielder.ray, wielder.pull);
     }
     return next;
@@ -381,7 +334,8 @@ export class Headset {
 
   /** Ce que sentent les mains : le recul, la corde à fond, la lame qui touche */
   private buzz(): void {
-    const { held, parts } = this;
+    const { parts } = this;
+    const { held } = this.wearer;
     const { weapon } = parts.world.me;
     const { def, ammo, drawn } = weapon;
     const { mark } = parts.news();
@@ -412,18 +366,11 @@ export class Headset {
       return;
     }
     // (la fréquence demandée arrive un peu après l'entrée)
-    this.measures.rate = this.session.frameRate ?? RATE;
+    this.measures.rate = this.wearer.session.frameRate ?? RATE;
     const { renderer, world } = this.parts;
     const { drawCalls, triangles } = renderer.info.render;
     this.measures.frame(elapsed, world.me.body);
     this.measures.scene(drawCalls, triangles);
-  }
-
-  leave(): void {
-    if (!this.ended) {
-      this.ended = true;
-      void this.session.end().catch(() => undefined);
-    }
   }
 
   private write() {
@@ -438,47 +385,9 @@ export class Headset {
       lines: [
         ...[this.inviting ? wait : crowdName(length)],
         ...(run ? linesOf(run) : [wait]),
-        ...[length ? "X : les renvoyer" : "X : du monde", "Y tenu : sortir"],
+        ...[length ? "X : les renvoyer" : "X : du monde", "Y : menu"],
       ],
     };
-  }
-
-  /** Les manettes du moment, par main */
-  private look(): Held {
-    const { held } = this;
-    held.left = held.right = null;
-    for (const { handedness, gamepad } of this.session.inputSources) {
-      if (gamepad && handedness !== "none") {
-        held[handedness] = gamepad;
-      }
-    }
-    return held;
-  }
-
-  /** Les mains, dans la pièce */
-  private grip(frame: XRFrame, space: XRReferenceSpace): void {
-    const { left, right } = this.hands;
-    left.visible = right.visible = false;
-    this.tracked = false;
-    for (const source of this.session.inputSources) {
-      const { handedness, gripSpace, targetRaySpace } = source;
-      const pose = gripSpace && frame.getPose(gripSpace, space);
-      if (pose && handedness !== "none") {
-        const { position: p, orientation: q } = pose.transform;
-        const hand = this.hands[handedness];
-        hand.position.set(p.x, p.y, p.z);
-        hand.quaternion.set(q.x, q.y, q.z, q.w);
-        hand.visible = true;
-        this.tracked ||= handedness === "left";
-        const palm = this.wielder.palms[handedness];
-        const ray = frame.getPose(targetRaySpace, space);
-        const way = ray?.transform.orientation ?? q;
-        // (la poignée dans la paume, le canon là où la manette pointe)
-        palm.at.copy(hand.position);
-        palm.grip.copy(hand.quaternion);
-        palm.ray.set(way.x, way.y, way.z, way.w);
-      }
-    }
   }
 
   /** Du monde autour de lui, pour mesurer ; ou plus personne */
@@ -525,11 +434,12 @@ export class Headset {
   }
 
   /** Tout revient comme avant le casque */
-  private close(): void {
+  close(): void {
     this.ended = true;
-    const { stage, hands, renderer, player, onEnd } = this.parts;
-    onEnd();
-    renderer.xr.enabled = false;
+    const { stage, hands, player } = this.parts;
+    const { left, right } = this.wearer.hands;
+    // (les mains servent encore ailleurs)
+    this.rig.remove(left, right);
     stage.scene.add(stage.camera);
     stage.camera.scale.setScalar(1);
     hands.loosen(false);

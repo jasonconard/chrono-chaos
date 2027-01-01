@@ -1,13 +1,6 @@
 import { Mesh, MeshBasicNodeMaterial, PlaneGeometry } from "three/webgpu";
-import {
-  float,
-  mix,
-  positionGeometry,
-  smoothstep,
-  uniform,
-  vec3,
-  vec4,
-} from "three/tsl";
+import { float, mix, smoothstep, uniform, vec3 } from "three/tsl";
+import { overEyes } from "../over-eyes";
 import { CYAN } from "./matter";
 
 /** Il s'efface en (s) */
@@ -25,8 +18,9 @@ export class WarpFlash {
       ...{ transparent: true, depthTest: false, depthWrite: false, fog: false },
     });
     // (collé à l'écran, comme le voile de l'eau : pools-view.ts)
-    material.vertexNode = vec4(positionGeometry.xy, 0, 1);
-    const edge = smoothstep(0.1, 0.75, positionGeometry.xy.length().div(2));
+    const { vertex, at } = overEyes();
+    material.vertexNode = vertex;
+    const edge = smoothstep(0.1, 0.75, at.length().div(2));
     material.colorNode = mix(vec3(0.55, 0.95, 1), CYAN, edge);
     material.opacityNode = this.glow.mul(mix(float(0.24), float(0.72), edge));
     this.mesh = new Mesh(new PlaneGeometry(2, 2), material);

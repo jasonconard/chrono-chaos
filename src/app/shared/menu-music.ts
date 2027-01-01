@@ -32,6 +32,8 @@ export class MenuMusic {
   private readonly music = new Music(tuneFile(this.id()));
   private readonly page = inject(DOCUMENT);
   private url = "/";
+  /** Les menus du casque : la page du jeu, mais pas encore une partie */
+  private worn = false;
 
   constructor() {
     const { page } = this;
@@ -94,7 +96,15 @@ export class MenuMusic {
   /** Prend en compte un volume changé, sans attendre l'appui suivant */
   refresh(): void {
     this.music.level(loadSettings());
-    this.music.play(this.allowed() && hasMusic(this.url) && !this.page.hidden);
+    // (dans le casque, la page se croit parfois cachée)
+    const heard = this.worn || (hasMusic(this.url) && !this.page.hidden);
+    this.music.play(this.allowed() && heard);
+  }
+
+  /** Au casque : les menus s'ouvrent, ou une partie commence */
+  wear(on: boolean): void {
+    this.worn = on;
+    this.refresh();
   }
 
   pause(on: boolean): void {

@@ -1,14 +1,14 @@
 import { ARENAS } from "../sim/arenas";
 import { troopsOf } from "../sim/horde";
-import { MAP_IDS } from "../sim/maps";
+import { MAP_IDS, packedBots } from "../sim/maps";
 import { STEP } from "../sim/fixed-loop";
-import { createWorld, stepWorld } from "../sim/world";
+import { type GameMode, createWorld, stepWorld } from "../sim/world";
 import { DEFAULT_SET } from "../sim/armory";
 import type { Look } from "../sim/look";
 import { voiceIn } from "../sim/fighter";
 import type { Creation } from "./creations";
 import type { Loadout } from "./loadout";
-import { FIRST_RULES } from "./match-rules";
+import { FIRST_RULES, advised } from "./match-rules";
 import { PRIZES } from "./ligue";
 import { soloOf, trialOf } from "./solo";
 import { TRIALS, findTrial } from "./trials";
@@ -209,4 +209,26 @@ describe("le handicap", () => {
       expect(me.handicap).toBeNull();
     },
   );
+});
+
+describe("une carte pleine, au casque", () => {
+  it("donne à chacun son point de départ, même en deux camps", () => {
+    // (un mode pour chaque façon de placer son monde)
+    const modes: GameMode[] = ["solo", "teams", "heist", "escort"];
+    for (const map of MAP_IDS) {
+      const most = packedBots(map);
+      for (const mode of modes) {
+        const rules = { ...advised(mode), bots: most };
+        const { fighters } = createWorld(
+          ARENAS[map],
+          soloOf(loadout, map, rules, 4, [], most),
+        );
+        expect(fighters).toHaveLength(most + 1);
+        const places = fighters.map(
+          ({ body: { x, y, z } }) => `${x} ${y} ${z}`,
+        );
+        expect(new Set(places).size, `${map} ${mode}`).toBe(most + 1);
+      }
+    }
+  });
 });

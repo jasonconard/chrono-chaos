@@ -1,10 +1,6 @@
-import type { Rank } from "../game/standings";
 import { ROOM } from "../sim/room";
 import { createWorld } from "../sim/world";
-import { endPage, fallenPage, wristPage } from "./board";
-
-const rank = (name: string, kills: number, me = false) =>
-  ({ name, kills, deaths: 1, me }) as Rank;
+import { fallenPage, waitPage, wristPage } from "./board";
 
 describe("ce qu'on lit dans le casque", () => {
   it("à l'entraînement, compte les cibles", () => {
@@ -25,18 +21,23 @@ describe("ce qu'on lit dans le casque", () => {
     const world = createWorld(ROOM, { bots: ["rosa"] });
     const { me, fighters } = world;
     Object.assign(me, { alive: false, since: 1, killer: fighters[1] });
-    expect(fallenPage(world)).toEqual({
+    expect(fallenPage(world, true)).toEqual({
       title: `Eu par ${fighters[1]!.name}`,
       lines: ["Retour dans 3 s"],
     });
   });
 
-  it("à la fin, garde les cinq premiers, et soi", () => {
-    const ranks = [9, 8, 7, 6, 5, 4].map((n) => rank(`R${n}`, n));
-    const { title, lines } = endPage([...ranks, rank("Vous", 1, true)]);
-    expect(title).toBe("Partie finie : 7e");
-    expect(lines).toHaveLength(7);
-    expect(lines[5]).toBe("7. Vous : 1 victime, 1 mort");
-    expect(endPage([rank("Vous", 3, true)]).title).toBe("Victoire !");
+  it("éliminé pour de bon, n'annonce aucun retour", () => {
+    const rules = { mode: "survival", lives: 1 } as const;
+    const world = createWorld(ROOM, { bots: ["rosa", "goro"], rules });
+    Object.assign(world.me, { alive: false, deaths: 1, since: 1 });
+    expect(fallenPage(world, true).lines).toContain("A : voir le résultat");
+    expect(fallenPage(world, false).lines).toHaveLength(1);
+  });
+
+  it("en ligne, dit ce qu'on attend", () => {
+    expect(waitPage("waiting")!.title).toBe("On attend les autres");
+    expect(waitPage("on")).toBeNull();
+    expect(waitPage(null)).toBeNull();
   });
 });

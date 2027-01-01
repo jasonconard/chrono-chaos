@@ -17,6 +17,7 @@ import {
   Shape,
   ShapeGeometry,
 } from "three/webgpu";
+import { eyeIn } from "./eye-in";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Camp } from "../sim/fighter";
 import { Area, LETTERS, QUEST } from "../sim/quests";
@@ -55,7 +56,9 @@ export class QuestView {
       this.root.add(this.glass, this.sign);
     }
     this.zones = world.areas.map((area, i) => new ZoneView(area, LETTERS[i]!));
-    this.root.add(...this.zones.map(({ root }) => root));
+    for (const { root } of this.zones) {
+      this.root.add(root);
+    }
   }
 
   update(dt: number, camera: Object3D): void {
@@ -157,10 +160,10 @@ function face(
   camera: Object3D,
   at: { x: number; y: number; z: number } = sign.position,
 ): number {
-  const { x, y, z } = camera.position;
+  const { x, y, z } = eyeIn(camera);
   const far = Math.hypot(at.x - x, at.y - y, at.z - z);
   sign.scale.setScalar(Math.max(0.6, far * GROW));
-  sign.quaternion.copy(camera.quaternion);
+  camera.getWorldQuaternion(sign.quaternion);
   return far;
 }
 

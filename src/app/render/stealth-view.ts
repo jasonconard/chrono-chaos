@@ -19,6 +19,7 @@ import {
   type Texture,
   Vector3,
 } from "three/webgpu";
+import { eyeIn } from "./eye-in";
 import { color, float, normalView, positionViewDirection } from "three/tsl";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ARENAS } from "../sim/arenas";
@@ -127,13 +128,13 @@ export class StealthView {
         live && near && fighter.alive && mood !== "calm"
           ? this.headOf(fighter, this.spot)
           : null;
-      const far = head?.distanceTo(camera.position) ?? Infinity;
+      const far = head?.distanceTo(eyeIn(camera)) ?? Infinity;
       sign.visible = far < FAR;
       if (head && sign.visible) {
         const size = Math.max(0.4, far * 0.13);
         sign.material = this.looks[mood]!;
         sign.position.set(head.x, head.y + 0.36 + size * 0.24, head.z);
-        sign.quaternion.copy(camera.quaternion);
+        camera.getWorldQuaternion(sign.quaternion);
         // (il apparaît d'un bond)
         const pop = 1 + 0.8 * Math.max(0, 1 - guard.since / 0.25);
         sign.scale.setScalar(size * pop);

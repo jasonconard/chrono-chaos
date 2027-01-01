@@ -10,6 +10,7 @@ import {
   ShapeGeometry,
   Vector3,
 } from "three/webgpu";
+import { eyeIn } from "./eye-in";
 
 interface Point {
   readonly x: number;
@@ -96,7 +97,7 @@ export class Beacons {
       return;
     }
     spot.set(at.x, at.y, at.z);
-    const far = spot.distanceTo(camera.position);
+    const far = spot.distanceTo(eyeIn(camera));
     spot.applyMatrix4(camera.matrixWorldInverse);
     const tall = Math.tan((camera.fov * Math.PI) / 360);
     const wide = tall * camera.aspect;
@@ -106,7 +107,7 @@ export class Beacons {
       return;
     }
     const edge = edgeOf(spot, { x: wide, y: tall });
-    dummy.quaternion.copy(camera.quaternion);
+    camera.getWorldQuaternion(dummy.quaternion);
     if (edge) {
       const size = GROW * tall * 2.1;
       const put = (mesh: InstancedMesh, out: number, turn: number) => {
@@ -117,7 +118,7 @@ export class Beacons {
             -NEAR,
           )
           .applyMatrix4(camera.matrixWorld);
-        dummy.quaternion.copy(camera.quaternion);
+        camera.getWorldQuaternion(dummy.quaternion);
         dummy.rotateZ(turn);
         dummy.scale.setScalar(size);
         this.place(mesh, index, color);

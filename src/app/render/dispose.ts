@@ -1,6 +1,7 @@
 import {
   type EventDispatcher,
   InstancedMesh,
+  Light,
   Material,
   Mesh,
   Object3D,
@@ -32,6 +33,10 @@ export function disposeTree(root: Object3D): void {
     if (mesh.geometry) {
       seen.add(mesh.geometry);
     }
+    // (sa carte d'ombres, bien plus lourde que le reste)
+    if (object instanceof Light) {
+      seen.add(object);
+    }
     // (la place de chaque copie, et sa forme)
     if (object instanceof InstancedMesh) {
       seen.add(object);
@@ -52,4 +57,32 @@ export function disposeTree(root: Object3D): void {
   });
   seen.forEach((resource) => resource.dispose());
   root.removeFromParent();
+}
+
+interface Woven {
+  readonly isNode?: boolean;
+  readonly value?: unknown;
+  traverse(visit: (node: Woven) => void): void;
+}
+
+/**
+ * Les images que lisent les matières calculées (TSL) : `disposeTree` ne les voit pas. À
+ * appeler avant lui quand le moteur survit à la scène ; sinon il les rend en s'arrêtant.
+ */
+export function unweave(root: Object3D): void {
+  const seen = new Set<Texture>();
+  root.traverse((object) => {
+    for (const material of [(object as Partial<Mesh>).material ?? []].flat()) {
+      for (const part of Object.values(material) as (Woven | null)[]) {
+        if (part?.isNode) {
+          part.traverse(({ value }) => {
+            if (value instanceof Texture) {
+              seen.add(value);
+            }
+          });
+        }
+      }
+    }
+  });
+  seen.forEach((texture) => texture.dispose());
 }

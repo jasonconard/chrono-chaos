@@ -89,18 +89,12 @@ describe("les manettes du casque", () => {
     expect(read().crouch).toBe(false);
   });
 
-  it("X appelle du monde ; Y ne sort que s'il est tenu", () => {
+  it("X appelle du monde, une fois par appui", () => {
     const { held, pads, read } = make();
     held.left = pad([], [4]);
     read();
     expect(pads.called()).toBe(true);
     expect(pads.called()).toBe(false);
-    held.left = pad([], [5]);
-    read(0.1);
-    expect(pads.leaving).toBe(false);
-    read(0.5);
-    read(0.5);
-    expect(pads.leaving).toBe(true);
   });
 
   it("une manette éteinte ne bloque rien", () => {

@@ -1,7 +1,7 @@
 <canvas #canvas aria-hidden="true"></canvas>
 <main class="sheet">
   <header class="sheet-top">
-    <a class="button button-quiet" routerLink="/reglages">Retour</a>
+    <a class="button button-quiet" routerLink="/">Retour</a>
     <h1>{{ name() }}</h1>
   </header>
   @switch (step()) {
@@ -21,30 +21,11 @@
       </p>
     }
     @default {
-      <section class="card" aria-label="Avant d’entrer">
-        @for (choice of choices; track choice.key) {
-          <div class="row" role="group" [attr.aria-label]="choice.label">
-            <span>{{ choice.label }}</span>
-            <div class="options">
-              <button
-                class="slant"
-                type="button"
-                [attr.aria-pressed]="!prefs()[choice.key]"
-                (click)="choose(choice.key, false)"
-              >
-                {{ choice.off }}
-              </button>
-              <button
-                class="slant"
-                type="button"
-                [attr.aria-pressed]="prefs()[choice.key]"
-                (click)="choose(choice.key, true)"
-              >
-                {{ choice.on }}
-              </button>
-            </div>
-          </div>
-        }
+      <section class="card" aria-label="Entrer">
+        <p>
+          Jouez seul ou en ligne, essayez les armes, visitez les cartes : tout
+          se choisit dans le casque, en visant avec une manette.
+        </p>
         <button
           class="button button-main"
           type="button"
@@ -81,39 +62,25 @@
       <section class="card" aria-label="Commandes">
         <h2>Commandes</h2>
         <p>Stick gauche : avancer. L’enfoncer : courir.</p>
-        @if (armed()) {
-          <p>
-            Gâchette droite : tirer. B : recharger. Stick droit enfoncé : arme
-            suivante.
-          </p>
-          <p>
-            Une arme dans chaque main : chacune a sa gâchette. Fusil : serrer la
-            poignée gauche près du canon pour le tenir à deux mains.
-          </p>
-          <p>
-            Arc et lance-pierre : gâchette droite près de la corde, reculer la
-            main, lâcher.
-          </p>
-          <p>
-            Corps à corps : frapper pour de vrai ; gâchette tenue avant, le coup
-            est plus fort. Bombes : tenir la gâchette pour viser, lâcher.
-          </p>
-          <p>Stick droit : tourner. A : sauter. X tenu : s’accroupir.</p>
-          <p>Gâchette gauche : ouvrir une porte. Y tenu : sortir.</p>
-          <p>
-            S’accroupir pour de vrai marche aussi : on se cache derrière un
-            abri.
-          </p>
-          <p>
-            Lever la main gauche devant soi : la vie, les balles, le score et
-            les mesures.
-          </p>
-        } @else {
-          <p>Stick droit : tourner. A : sauter. B tenu : s’accroupir.</p>
-          <p>Une gâchette : ouvrir ou fermer une porte.</p>
-          <p>X : du monde autour de soi. Y tenu : sortir.</p>
-          <p>Lever la main gauche devant soi : les mesures.</p>
-        }
+        <p>Dans un menu : viser et presser la gâchette. B : revenir.</p>
+        <p>En partie, Y ouvre le menu. Stick droit : tourner.</p>
+        <p>
+          Gâchette droite : tirer. B : recharger. Stick droit enfoncé : arme
+          suivante. A : sauter. X tenu : s’accroupir, ou pour de vrai.
+        </p>
+        <p>
+          Une arme dans chaque main : chacune a sa gâchette. Fusil : serrer la
+          poignée gauche près du canon pour le tenir à deux mains.
+        </p>
+        <p>
+          Arc et lance-pierre : gâchette droite près de la corde, reculer la
+          main, lâcher. Corps à corps : frapper pour de vrai. Bombes : tenir la
+          gâchette pour viser, lâcher.
+        </p>
+        <p>
+          Gâchette gauche : ouvrir une porte. Lever la main gauche devant soi :
+          la vie, les munitions, le score et la fluidité.
+        </p>
       </section>
     }
   }

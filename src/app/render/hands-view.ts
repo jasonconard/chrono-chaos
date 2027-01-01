@@ -41,6 +41,7 @@ export class HandsView {
   /** Ce que porte chaque main. Devant l'œil, tout est à sa place d'origine. */
   readonly grips = { right: new Group(), left: new Group() };
   loose = false;
+  private stowed = false;
   /** Laquelle d'une paire tire ; nulle : chacune son tour */
   turn: "R" | "L" | null = null;
   private last: WeaponView;
@@ -97,6 +98,7 @@ export class HandsView {
     const { right, left, bow, sling, gun, twin, grips } = this;
     this.loose = on;
     this.turn = null;
+    this.stowed = false;
     for (const view of [right, left, bow, sling, gun, twin]) {
       view.loosen(on);
     }
@@ -114,6 +116,11 @@ export class HandsView {
     this.gun.clasp(on);
     this.bow.clasp(on);
     this.sling.clasp(on);
+  }
+
+  /** Au casque, un menu ouvert : les mains pointent, sans arme */
+  stow(on: boolean): void {
+    this.stowed = on;
   }
 
   /** La paire se recharge hors de l'écran : seul le revolver simple le montre */
@@ -174,8 +181,8 @@ export class HandsView {
 
   /** Mort, contaminé, devant un écran : plus de mains, mais toujours autant de lumières */
   show(on: boolean): void {
-    this.arms.visible = on;
-    if (!on) {
+    this.arms.visible = on && !this.stowed;
+    if (!this.arms.visible) {
       this.right.light.intensity = 0;
     }
   }

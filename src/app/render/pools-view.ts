@@ -21,8 +21,9 @@ import {
   time,
   uniform,
   vec3,
-  vec4,
 } from "three/tsl";
+import { eyeIn } from "./eye-in";
+import { overEyes } from "./over-eyes";
 import type { Relief } from "../craft/relief";
 import type { Room } from "../sim/room";
 import { depthAt } from "../sim/water";
@@ -231,7 +232,7 @@ export class Murk {
       ...{ transparent: true, depthTest: false, depthWrite: false, fog: false },
     });
     // (collé à l'écran, où que l'on regarde)
-    material.vertexNode = vec4(positionGeometry.xy, 0, 1);
+    material.vertexNode = overEyes().vertex;
     const low = screenUV.y;
     material.colorNode = mix(
       ...([vec3(0.03, 0.26, 0.36), vec3(0.005, 0.07, 0.14)] as const),
@@ -243,7 +244,8 @@ export class Murk {
     this.mesh.renderOrder = 10;
   }
 
-  update({ position: { x, y, z } }: Object3D): void {
+  update(camera: Object3D): void {
+    const { x, y, z } = eyeIn(camera);
     const under = depthAt(this.room, x, y, z) > 0;
     this.force.value = under ? 1 : 0;
     // (dessiné une fois au chargement, pour que son programme soit prêt)

@@ -9,6 +9,12 @@
     />
   </h1>
   <nav>
+    @if (worn()) {
+      <a class="button wide" routerLink="/casque">
+        <app-icon name="eye" />
+        <span>Jouer en VR <small>Seul ou en ligne, menus compris</small></span>
+      </a>
+    }
     <button class="button button-main" type="button" (click)="play()">
       <app-icon name="play" />
       <span>

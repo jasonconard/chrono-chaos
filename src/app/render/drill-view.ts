@@ -104,7 +104,7 @@ export class DrillView {
     if (edge) {
       camera.localToWorld(spot.set(edge.x, edge.y, -1));
       arrow.position.copy(spot);
-      arrow.quaternion.copy(camera.quaternion);
+      camera.getWorldQuaternion(arrow.quaternion);
       arrow.rotateZ(edge.turn);
       arrow.scale.setScalar(view.tan * (0.14 + 0.02 * Math.sin(this.time * 9)));
     }

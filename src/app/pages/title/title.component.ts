@@ -27,6 +27,7 @@ import { PwaInstallService } from "../../shared/pwa-install.service";
 import { VERSION_NAME } from "../../shared/release-notes";
 import { UiFeel } from "../../shared/ui-feel";
 import { CASTS } from "../../sim/cast";
+import { hasHeadset, wearsHeadset } from "../../vr/support";
 import { HORDE_MAPS, MAPS, MAP_IDS, MapId, mostBots } from "../../sim/maps";
 
 /** Le temps de regarder une carte, avant que l'horloge n'en change */
@@ -59,6 +60,8 @@ export class TitleComponent {
     : null;
   /** (sans nom, le temps de la retrouver) */
   protected readonly map = signal(this.mine ? "…" : this.official());
+  /** Dans le navigateur d'un casque */
+  protected readonly worn = signal(false);
   protected readonly count = CASTS.length;
   protected readonly version = VERSION_NAME;
   protected readonly maps = MAPS;
@@ -77,6 +80,9 @@ export class TitleComponent {
       clearTimeout(this.timer);
     });
     this.onSeen();
+    if (wearsHeadset()) {
+      void hasHeadset().then((found) => this.worn.set(found));
+    }
     void this.mine?.then((map) => this.map.set(map?.name ?? this.official()));
   }
 

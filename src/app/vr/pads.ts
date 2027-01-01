@@ -10,13 +10,11 @@ export interface Held {
 }
 
 /** Disposition « xr-standard » : la même des deux côtés, X et Y à gauche, A et B à droite */
-const PAD = { trigger: 0, stick: 3, low: 4, high: 5, menu: 12 } as const;
+const PAD = { trigger: 0, stick: 3, low: 4, high: 5 } as const;
 const AXES = { x: 2, y: 3 } as const;
 
 /** Vitesse de promenade (m/s) : celle du jeu donne vite la nausée */
 const STROLL = 3 / MOVE.speed;
-/** Tenir Y aussi longtemps pour sortir (s) */
-const HOLD = 0.8;
 /**
  * Avant de s'accroupir, le temps de ralentir : sinon on glisserait. Puis assez longtemps pour
  * qu'un appui bref ne reste pas accroupi (s)
@@ -32,13 +30,11 @@ export class VrPads implements Source {
   low = false;
   private readonly left = new PadEdges();
   private readonly right = new PadEdges();
-  private readonly turner: Turner;
+  private turner: Turner;
   private on = false;
   private fast = false;
   private turn = 0;
   private asked = false;
-  private leave = 0;
-  private menu = false;
   private ducking = 0;
   private down = 0;
 
@@ -51,9 +47,9 @@ export class VrPads implements Source {
     this.turner = new Turner(smooth);
   }
 
-  /** On veut sortir */
-  get leaving(): boolean {
-    return this.menu || this.leave >= HOLD;
+  /** Tourner d'un trait, ou par crans */
+  glide(smooth: boolean): void {
+    this.turner = new Turner(smooth);
   }
 
   /** De combien tourner depuis la dernière lecture (rad) */
@@ -84,7 +80,7 @@ export class VrPads implements Source {
     this.on = on;
     this.left.reset();
     this.right.reset();
-    this.leave = this.ducking = this.down = 0;
+    this.ducking = this.down = 0;
   }
 
   dispose(): void {
@@ -124,7 +120,6 @@ export class VrPads implements Source {
   private walk(pad: PadLike | null, dt: number, out: Actions): void {
     if (!pad) {
       this.left.reset();
-      this.leave = 0;
       if (this.armed) {
         this.ducking = this.down = 0;
       }
@@ -140,8 +135,6 @@ export class VrPads implements Source {
     } else {
       this.asked ||= pressed(PAD.low);
     }
-    this.menu ||= pressed(PAD.menu);
-    this.leave = pad.buttons[PAD.high]?.pressed ? this.leave + dt : 0;
     const [x, y] = stick(pad.axes[AXES.x] ?? 0, pad.axes[AXES.y] ?? 0);
     const slow = this.ducking > 0 || this.down > 0;
     const pace = this.fast && !slow ? 1 : STROLL;

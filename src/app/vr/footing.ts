@@ -56,7 +56,13 @@ export class Footing {
   private readonly ahead = { x: 0, z: 0 };
   private readonly out = { x: 0, y: 0, z: 0 };
 
-  constructor(private readonly seated: boolean) {}
+  constructor(private seated: boolean) {}
+
+  /** Assis ou debout : ses yeux sont remesurés */
+  sit(seated: boolean): void {
+    this.seated = seated;
+    this.recenter();
+  }
 
   /** Accroupi ou penché pour de vrai */
   get low(): boolean {

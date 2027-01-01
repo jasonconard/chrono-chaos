@@ -27,6 +27,8 @@ export interface Arms {
   loosen(on: boolean): void;
   /** La deuxième main est sur l'arme, ou sur la corde */
   clasp(on: boolean): void;
+  /** Un menu est ouvert : les mains pointent, sans arme */
+  stow(on: boolean): void;
 }
 
 /** Une vraie main : sa paume, et là où pointe sa manette */
@@ -61,7 +63,6 @@ const strung = ({ hold }: WeaponDef) =>
 
 /** Tient l'arme dans les vraies mains : chaque façon de tenir a son geste */
 export class Wielder {
-  readonly palms = { left: createPalm(), right: createPalm() };
   /** À poser dans la scène */
   readonly dot = new Mesh(
     new SphereGeometry(1, 8, 6),
@@ -92,6 +93,7 @@ export class Wielder {
   constructor(
     private readonly arms: Arms,
     private readonly world: World,
+    readonly palms: { readonly left: Palm; readonly right: Palm },
   ) {
     this.dot.visible = false;
   }
