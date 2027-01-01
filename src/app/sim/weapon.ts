@@ -258,6 +258,8 @@ export function stepWeapon(
   fire: boolean,
   reload: boolean,
   dt: number,
+  /** Tendue par de vraies mains (0 à 1) : elle ne se tend pas plus que cela */
+  hand: number | null = null,
 ): WeaponEvent | null {
   const { def } = w;
   const pull = pullOf(def);
@@ -298,7 +300,7 @@ export function stepWeapon(
   }
   if (pull) {
     if (fire && !w.spent) {
-      w.drawn = Math.min(1, w.drawn + dt / pull.time);
+      w.drawn = Math.min(hand ?? 1, w.drawn + dt / pull.time);
     }
     if (fire || w.drawn === 0) {
       return null;

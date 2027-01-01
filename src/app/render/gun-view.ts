@@ -5,7 +5,7 @@ import { disposeTree } from "./dispose";
 import type { HandCharm } from "./hand-charm";
 import type { HandKit } from "./hand-kit";
 import { Carrier, WeaponMotion } from "./weapon-motion";
-import { SHRINK, muzzleFlash } from "./weapon-view";
+import { SHRINK, STILL, muzzleFlash } from "./weapon-view";
 
 interface Pose {
   readonly x: number;
@@ -59,6 +59,9 @@ export class GunView {
   private lit = 0;
   private drawn = 0;
   private age = 0;
+  /** Dans une vraie main (casque), plus devant l'œil */
+  private loose = false;
+  private clasped = true;
 
   constructor(
     private readonly arsenal: Arsenal,
@@ -80,6 +83,18 @@ export class GunView {
     for (const hand of [right, left]) {
       this.prepare(hand);
     }
+  }
+
+  loosen(on: boolean): void {
+    this.loose = on;
+    this.root.scale.setScalar(on ? 1 : SHRINK);
+    this.clasp(!on);
+  }
+
+  /** La main gauche tient l'avant, ou elle est ailleurs */
+  clasp(on: boolean): void {
+    this.clasped = on;
+    this.left.visible = on && !!this.def && !!SHAPES[this.def.id].fore;
   }
 
   /** L'arme qu'on vient de prendre monte dans l'écran */
@@ -108,7 +123,7 @@ export class GunView {
     const { def, drawn, reloading } = weapon;
     this.hold(def);
     const { motion, root } = this;
-    motion.update(dt, by);
+    motion.update(dt, this.loose ? STILL : by);
     this.age += dt;
     this.low *= Math.exp(-RISE * dt);
     this.swing = Math.min(1, this.swing + dt / SWING.length);
@@ -119,6 +134,13 @@ export class GunView {
     const rest = def.id === "knuckles" ? FIST : REST[kind(hold)];
     // Le rechargement : l'arme descend et se couche, puis revient
     const k = reloading > 0 ? 1 - reloading / def.reload : 0;
+    if (this.loose) {
+      // (la vraie main fait le geste : il ne reste que le recul, et l'arme qui se couche)
+      const tilt = ease(Math.min(1, k / 0.25, (1 - k) / 0.25));
+      root.position.set(0, hold === "throw" ? -0.4 * tilt : 0, motion.z);
+      root.rotation.set(motion.pitch, 0, hold === "throw" ? 0 : 0.6 * tilt);
+      return;
+    }
     const paired = hold === "pair";
     const busy = paired ? 0 : ease(Math.min(1, k / 0.25, (1 - k) / 0.25));
     const thrown = hold === "throw";
@@ -203,7 +225,7 @@ export class GunView {
     this.model.add(this.gun);
     const { muzzle, fore } = SHAPES[def.id];
     this.muzzle.position.set(0, muzzle[1], muzzle[0]);
-    this.left.visible = !!fore;
+    this.left.visible = !!fore && this.clasped;
     if (fore) {
       this.left.position.set(0, fore[1], fore[0]);
     }

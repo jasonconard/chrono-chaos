@@ -129,9 +129,10 @@ export class LocalPlayer {
     this.input.pitch = clampPitch(pitch);
   }
 
-  /** Son arme pointe là, où qu'il regarde ; nul : elle suit ses yeux */
-  point(aim: Ray | null): void {
+  /** Son arme pointe là, où qu'il regarde ; nul : elle suit ses yeux. `pull` : la corde */
+  point(aim: Ray | null, pull: number | null = null): void {
     this.input.aim = aim;
+    this.input.pull = pull;
   }
 
   /** Déplace son corps entre deux pas de simulation, sans que l'image le rattrape */

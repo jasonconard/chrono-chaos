@@ -30,9 +30,9 @@ describe("l'entrée dans le casque", () => {
     const stage = { scene: new Scene(), camera: new PerspectiveCamera() };
     const parts = {
       ...{ renderer: { xr }, stage, armed: false },
-      hands: { root: new Object3D(), loosen: () => undefined },
+      hands: { root: new Object3D() },
       ...{ world: {}, player: {}, map: "x", onEnd: () => undefined },
-      news: () => ({ hurt: null, ranks: null }),
+      news: () => ({ hurt: null, mark: null, ranks: null }),
     } as unknown as HeadsetParts;
     const opened = Headset.open(
       session as unknown as XRSession,

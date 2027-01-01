@@ -3,32 +3,30 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
-  type Object3D,
   Vector3,
   type WebGPURenderer,
 } from "three/webgpu";
 import type { LocalPlayer, View } from "../game/local-player";
 import { useHint } from "../game/use-hint";
 import { type Actions, emptyActions } from "../input/actions";
-import type { Hurt } from "../game/hud-state";
+import type { HitMark, Hurt } from "../game/hud-state";
 import { perilOf } from "../game/peril";
 import type { Rank } from "../game/standings";
 import type { PadLike } from "../input/gamepad";
 import { CharacterView } from "../render/character-view";
 import { disposeTree } from "../render/dispose";
-import { BARREL } from "../render/weapon-view";
 import type { Stage } from "../render/stage";
 import { vigour } from "../game/colossus-tale";
-import { eyeOf } from "../sim/player";
+import type { Weapon } from "../sim/weapon";
 import type { World } from "../sim/world";
 import { guests, places } from "./company";
-import { lineOfFire } from "./aim";
 import { endPage, fallenPage, wristPage } from "./board";
 import { Footing, blinded, headingOf } from "./footing";
 import { Measures, type Report, crowdName, linesOf } from "./measures";
 import { type Held, VrPads } from "./pads";
 import type { VrPrefs } from "./prefs";
 import { Veil } from "./veil";
+import { type Arms, Wielder } from "./wielder";
 import { Wrist } from "./wrist";
 
 /** Assez pour un Quest 3, et ce qu'on veut tenir */
@@ -46,15 +44,18 @@ export interface HeadsetParts {
   readonly world: World;
   readonly player: LocalPlayer;
   /** L'arme à l'écran : dans la main droite, ou cachée pendant la visite */
-  readonly hands: { readonly root: Object3D; loosen(on: boolean): void };
-  /** Avec le revolver, ou en visite */
+  readonly hands: Arms;
+  /** Pour jouer, ou en visite */
   readonly armed: boolean;
   readonly map: string;
   /** Le dernier coup reçu, et le classement quand la partie est finie */
   news(): {
     readonly hurt: Hurt | null;
+    readonly mark: HitMark | null;
     readonly ranks: readonly Rank[] | null;
   };
+  /** L'arme suivante de tout l'arsenal, au stand de tir */
+  rearm(): void;
   /** Une autre partie, les mêmes règles */
   again(): void;
   /** On en sort : plus aucune image n'est pour lui */
@@ -68,6 +69,10 @@ const FAINT = 0.7;
 /** La partie finie, on ne la relance pas d'un appui en cours (s) */
 const PAUSE = 1.5;
 const CALM: Readonly<Actions> = emptyActions();
+/** Tendue ou armée à fond */
+const TAUT = { force: 0.35, time: 40 } as const;
+/** Une arme dans la main gauche : le panneau attend qu'on la ramène vers soi (m) */
+const NEAR = 0.4;
 /** Un coup reçu, dans les deux mains */
 const OUCH = { force: 1, time: 160 } as const;
 /** Le recul dans la main : force (0 à 1) et durée (ms) */
@@ -118,16 +123,16 @@ export class Headset {
   private readonly head = new Vector3(0, 1.6, 0);
   private readonly gaze = new Vector3(0, 0, -1);
   private readonly to = new Vector3();
-  /** Ce qui porte l'arme : toujours affiché, car sa lumière ne doit jamais s'éteindre */
-  private readonly gun = new Group();
-  private readonly muzzle = new Vector3();
-  private readonly way = new Vector3();
-  private readonly eye = { x: 0, y: 0, z: 0 };
+  private readonly wielder: Wielder;
   /** L'œil du jeu à la dernière image */
   private readonly stood = { x: 0, y: 0, z: 0 };
   /** Aucune image encore : on ne sait pas où est la main dans la carte */
   private placed = false;
   private ammo = 0;
+  private weapon: Weapon | null = null;
+  private taut = false;
+  /** Le dernier coup porté déjà senti */
+  private mark = 0;
   /** Le dernier coup reçu déjà montré */
   private hurt = 0;
   /** Depuis quand la partie est finie (s) */
@@ -138,6 +143,8 @@ export class Headset {
   /** Le cap et le regard donnés au jeu à la dernière image ; nul : pas encore */
   private faced: number | null = null;
   private moving = false;
+  /** Le casque voit la main gauche */
+  private tracked = false;
   private away = true;
   private friends: CharacterView[] = [];
   private inviting = false;
@@ -161,10 +168,12 @@ export class Headset {
     rig.add(this.board.mesh);
     this.hurt = parts.news().hurt?.id ?? 0;
     stage.scene.add(rig, veil.mesh);
+    this.wielder = new Wielder(arms, parts.world);
     if (armed) {
+      // (toujours affichée : sa lumière ne doit jamais s'éteindre)
       arms.loosen(true);
-      this.gun.add(arms.root);
-      rig.add(this.gun);
+      rig.add(arms.root);
+      stage.scene.add(this.wielder.dot);
     } else {
       arms.root.removeFromParent();
     }
@@ -252,13 +261,13 @@ export class Headset {
       footing.gather();
     }
     this.moving = Math.hypot(actions.moveX, actions.moveY) > 0.02;
+    this.grip(frame!, space as never);
+    if (this.parts.armed && !ranks) {
+      actions = this.wield(actions, elapsed);
+    }
     player.look(actions);
     this.faced = footing.yaw + yaw;
     player.face(this.faced, pitch);
-    this.grip(frame!, space as never);
-    if (this.parts.armed) {
-      this.aim();
-    }
     if (pads.leaving) {
       this.leave();
     }
@@ -295,8 +304,9 @@ export class Headset {
     const reach = this.to.copy(mesh.position).sub(this.head);
     const far = reach.length();
     const seen = reach.dot(this.gaze) / Math.max(far, 1e-3) > PANEL.facing;
+    const most = this.wielder.busy ? NEAR : PANEL.reach;
     mesh.lookAt(rig.localToWorld(this.to.copy(this.head)));
-    wrist.update(elapsed, left.visible && far < PANEL.reach && seen, () =>
+    wrist.update(elapsed, this.tracked && far < most && seen, () =>
       this.write(),
     );
   }
@@ -342,27 +352,55 @@ export class Headset {
     rig.updateMatrixWorld();
   }
 
-  /** L'arme tire là où pointe la main, avant même que l'image la montre */
-  private aim(): void {
-    const { gun, muzzle, way, eye } = this;
-    const { player, world } = this.parts;
-    if (!this.placed) {
-      return;
+  /** L'arme suit les mains, avant même que l'image la montre ; rend ce que dit leur geste */
+  private wield(
+    actions: Readonly<Actions>,
+    elapsed: number,
+  ): Readonly<Actions> {
+    const { wielder, hands, held, pads } = this;
+    const { player, world, rearm } = this.parts;
+    if (!world.match && actions.switchWeapon) {
+      rearm();
     }
-    // (la pièce vient peut-être de tourner d'un cran)
-    this.settle();
-    gun.localToWorld(muzzle.set(0, BARREL.y, BARREL.z));
-    way.set(0, 0, -1).transformDirection(gun.matrixWorld);
-    eyeOf(world.me.body, eye);
-    player.point(lineOfFire(eye, muzzle, way, world.room.blocks));
+    // (casque posé, ou menu ouvert : une gâchette encore tenue ne compte pas)
+    const left = this.still ? null : held.left;
+    const next = wielder.step(
+      ...([elapsed, left, held.right, actions] as const),
+      pads.mayUse(),
+    );
+    hands.left.visible &&= !wielder.busy;
+    hands.right.visible &&= !wielder.hidden;
+    if (this.placed) {
+      // (la pièce vient peut-être de tourner d'un cran)
+      this.settle();
+      wielder.aim(this.rig, this.gaze);
+      player.point(wielder.ray, wielder.pull);
+    }
+    return next;
   }
 
-  /** La manette tremble à chaque tir */
+  /** Ce que sentent les mains : le recul, la corde à fond, la lame qui touche */
   private buzz(): void {
-    const { ammo } = this.parts.world.me.weapon;
-    if (this.parts.armed && ammo < this.ammo) {
-      shake(this.held.right, KNOCK);
+    const { held, parts } = this;
+    const { weapon } = parts.world.me;
+    const { def, ammo, drawn } = weapon;
+    const { mark } = parts.news();
+    if (!parts.armed) {
+      return;
     }
+    if (weapon === this.weapon && ammo < this.ammo) {
+      const left = def.hold === "bow" || def.hold === "sling";
+      shake(left || parts.hands.turn === "L" ? held.left : held.right, KNOCK);
+    }
+    if (drawn === 1 && !this.taut) {
+      shake(held.right, TAUT);
+    }
+    if (mark && mark.id !== this.mark && def.melee) {
+      shake(held.right, KNOCK);
+    }
+    this.mark = mark?.id ?? this.mark;
+    this.taut = drawn === 1;
+    this.weapon = weapon;
     this.ammo = ammo;
   }
 
@@ -421,6 +459,7 @@ export class Headset {
   private grip(frame: XRFrame, space: XRReferenceSpace): void {
     const { left, right } = this.hands;
     left.visible = right.visible = false;
+    this.tracked = false;
     for (const source of this.session.inputSources) {
       const { handedness, gripSpace, targetRaySpace } = source;
       const pose = gripSpace && frame.getPose(gripSpace, space);
@@ -430,14 +469,14 @@ export class Headset {
         hand.position.set(p.x, p.y, p.z);
         hand.quaternion.set(q.x, q.y, q.z, q.w);
         hand.visible = true;
-        if (this.parts.armed && handedness === "right") {
-          // (la poignée dans la paume, le canon là où la manette pointe)
-          hand.visible = false;
-          const ray = frame.getPose(targetRaySpace, space);
-          const way = ray?.transform.orientation ?? q;
-          this.gun.position.copy(hand.position);
-          this.gun.quaternion.set(way.x, way.y, way.z, way.w);
-        }
+        this.tracked ||= handedness === "left";
+        const palm = this.wielder.palms[handedness];
+        const ray = frame.getPose(targetRaySpace, space);
+        const way = ray?.transform.orientation ?? q;
+        // (la poignée dans la paume, le canon là où la manette pointe)
+        palm.at.copy(hand.position);
+        palm.grip.copy(hand.quaternion);
+        palm.ray.set(way.x, way.y, way.z, way.w);
       }
     }
   }
@@ -500,6 +539,7 @@ export class Headset {
     this.friends = [];
     disposeTree(this.rig);
     disposeTree(this.veil.mesh);
+    disposeTree(this.wielder.dot);
     this.pads.dispose();
   }
 }

@@ -1,5 +1,6 @@
 import { vigour } from "./colossus-tale";
-import { pullOf } from "../sim/weapon";
+import { WEAPONS } from "../sim/armory";
+import { pullOf, createWeapon } from "../sim/weapon";
 import { emptyActions } from "../input/actions";
 import { Controls } from "../input/controls";
 import { GamepadSource } from "../input/gamepad";
@@ -53,7 +54,6 @@ import { type MapQuest, questWorld } from "./map-quests";
 import { soloOf, trialOf } from "./solo";
 import { type Result, record } from "./ligue";
 import { type Outcome, aimAt, goalOf, outcomeOf } from "./medals";
-import type { Twists } from "../sim/twists";
 import type { Trial } from "./trials";
 import { type StealthTale, stealthHud, stealthTale } from "./stealth-hud";
 import { WatchReader, type WatchSigns } from "./watch-signs";
@@ -120,8 +120,6 @@ export interface RuntimeOptions {
 }
 
 const IDLE = emptyActions();
-/** Dans un casque, on ne sait encore tenir que le revolver : il ne s'épuise pas */
-const HELD: Twists = { only: "revolver", endless: true };
 const FELT: ReadonlySet<TouchButton> = new Set<TouchButton>([
   ...(["jump", "crouch", "cover"] as const),
 ]);
@@ -311,7 +309,7 @@ export class GameRuntime {
         (party || rules || visit
           ? ARENAS[map]
           : options.headset
-            ? // (le casque ne sait tenir que le revolver)
+            ? // (au casque, un bouton y donne toutes les armes)
               { ...ROOM, pickups: [] }
             : ROOM);
       const stage = new Stage(room);
@@ -324,13 +322,10 @@ export class GameRuntime {
             ? trialOf(trial, loadout, seed, loadCreations())
             : quest
               ? questWorld(quest, loadout, seed, loadCreations())
-              : {
-                  ...soloOf(
-                    ...([loadout, map, rules, seed, loadCreations()] as const),
-                    craft ? crowdOf(craft.plan) : undefined,
-                  ),
-                  ...(options.headset && rules ? { twists: HELD } : {}),
-                },
+              : soloOf(
+                  ...([loadout, map, rules, seed, loadCreations()] as const),
+                  craft ? crowdOf(craft.plan) : undefined,
+                ),
       );
       if (free) {
         const { x, y, z, yaw, pitch } = free;
@@ -428,7 +423,10 @@ export class GameRuntime {
       ...{ renderer, stage, world, player, hands: shooting.hands },
       map: map ? MAPS[map].name : "",
       armed: this.options.visit === null,
-      news: () => ({ hurt: shooting.hurt, ranks: this.ranks }),
+      news: () => ({
+        ...{ hurt: shooting.hurt, mark: shooting.mark, ranks: this.ranks },
+      }),
+      rearm: () => this.rearm(),
       again: () => this.restart(),
       onEnd: () => (this.headset = null),
     });
@@ -444,6 +442,15 @@ export class GameRuntime {
     this.pause();
     this.fit();
     return report;
+  }
+
+  /** Au stand de tir du casque : l'arme suivante, de tout l'arsenal */
+  private rearm(): void {
+    const { me } = this.world;
+    const at = WEAPONS.indexOf(me.weapon.def);
+    me.weapon = createWeapon(WEAPONS[(at + 1) % WEAPONS.length]!);
+    me.bag = [];
+    this.shooting.on({ type: "swap", who: me });
   }
 
   /** Après l'écran de fin. En ligne, l'hôte relance pour tout le monde. */
@@ -817,7 +824,10 @@ export class GameRuntime {
     const zoom = this.world.match?.over
       ? 0
       : ((pullOf(weapon.def) as { zoom?: number } | undefined)?.zoom ?? 0);
-    this.zoom = followZoom(this.zoom, weapon.drawn * zoom, animated);
+    // (dans un casque, resserrer la vue donnerait la nausée)
+    this.zoom = headset
+      ? 0
+      : followZoom(this.zoom, weapon.drawn * zoom, animated);
     this.stage.zoom(1 - this.zoom);
     for (const extra of this.crowd) {
       extra.update(animated);

@@ -1,5 +1,6 @@
 import { clock } from "../game/hud-state";
 import { type Rank, scoreboard } from "../game/standings";
+import { WEAPON_NAMES } from "../game/weapon-names";
 import { vigour } from "../game/colossus-tale";
 import { FIGHT } from "../sim/fighter";
 import type { World } from "../sim/world";
@@ -19,14 +20,22 @@ const plural = (count: number, word: string) =>
 /** Au poignet, pendant qu'on joue : sa vie, ses balles, le score, et la fluidité */
 export function wristPage(world: World, run: Run | null): Page {
   const { me, match, downs } = world;
-  const { ammo, def, reloading } = me.weapon;
-  const load =
-    reloading > 0 ? "On recharge…" : `Balles : ${ammo} sur ${def.magazine}`;
+  const { weapon } = me;
+  const { def, ammo, spare } = weapon;
+  const name = WEAPON_NAMES[def.id];
+  const load = def.melee
+    ? name
+    : weapon.reloading > 0
+      ? `${name} : on recharge…`
+      : `${name} : ${ammo}${match ? `, ${spare} en réserve` : ` sur ${def.magazine}`}`;
   const [speed = "On mesure…"] = run ? linesOf(run) : [];
   if (!match) {
     return {
       title: `Cibles : ${downs}`,
-      lines: [load, speed, "B : recharger", "Y tenu : sortir"],
+      lines: [
+        ...[load, speed, "B : recharger"],
+        ...["Stick droit enfoncé : arme suivante", "Y tenu : sortir"],
+      ],
     };
   }
   const { score, goal, place, rival, rivalScore } = scoreboard(world);

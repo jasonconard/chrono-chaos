@@ -1,4 +1,4 @@
-import { REVOLVER, createWeapon, stepWeapon } from "./weapon";
+import { BOW, REVOLVER, createWeapon, stepWeapon } from "./weapon";
 
 const DT = 1 / 60;
 const setup = () => {
@@ -56,5 +56,17 @@ describe("stepWeapon", () => {
     const { go, events } = setup();
     go(30, false, true);
     expect(events).toEqual([]);
+  });
+
+  it("de vraies mains tendent la corde : jamais plus qu'elles, ni plus vite", () => {
+    const bow = createWeapon(BOW);
+    for (let i = 0; i < 120; i++) {
+      stepWeapon(bow, true, false, 1 / 60, 0.4);
+    }
+    expect(bow.drawn).toBeCloseTo(0.4);
+    stepWeapon(bow, true, false, 1 / 60, 1);
+    expect(bow.drawn).toBeLessThan(0.45);
+    expect(stepWeapon(bow, false, false, 1 / 60, 0)).toBe("shot");
+    expect(bow.power).toBeGreaterThan(0.4);
   });
 });

@@ -42,6 +42,8 @@ describe("mains", () => {
     hands.show(false);
     expect(lights()).toBe(1);
     expect(right.light.intensity).toBe(0);
-    expect(right.root.parent!.visible).toBe(false);
+    let shown = false;
+    hands.root.traverseVisible((one) => (shown ||= one === right.root));
+    expect(shown).toBe(false);
   });
 });

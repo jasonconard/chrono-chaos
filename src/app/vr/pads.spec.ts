@@ -112,8 +112,12 @@ describe("les manettes du casque", () => {
 
   it("armé, la gâchette tire tant qu'on la tient, B recharge et X accroupit", () => {
     const { held, read } = make(false, true);
-    held.right = pad([], [0, 5]);
+    held.right = pad([], [0, 3, 5]);
     expect(read()).toMatchObject({ fire: true, reload: true, use: false });
+    held.right = pad([], [0, 5]);
+    read();
+    held.right = pad([], [0, 3, 5]);
+    expect(read().switchWeapon).toBe(true);
     expect(read()).toMatchObject({ fire: true, reload: false });
     held.right = pad();
     held.left = pad([], [4]);

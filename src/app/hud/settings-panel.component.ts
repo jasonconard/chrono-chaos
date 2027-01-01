@@ -236,7 +236,7 @@ const YES_NO = [
       }
       @if (lab() && headset()) {
         <section class="card visit">
-          <h2>Casque VR : tirer au revolver (essai)</h2>
+          <h2>Casque VR : essayer toutes les armes</h2>
           <nav aria-label="Tir en VR">
             <a
               class="button"
@@ -246,7 +246,7 @@ const YES_NO = [
               Stand de tir
             </a>
           </nav>
-          <h2>Casque VR : jouer contre cinq bots, au revolver (essai)</h2>
+          <h2>Casque VR : jouer contre cinq bots (essai)</h2>
           <nav aria-label="Partie en VR">
             @for (id of places; track id) {
               <a

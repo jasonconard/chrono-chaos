@@ -262,6 +262,8 @@ export interface PlayerInput extends MoveInput {
   use?: boolean;
   /** Où pointe l'arme ; sans elle, là où il regarde */
   aim?: Ray | null;
+  /** La corde, tendue par de vraies mains (0 à 1) ; sans elle, le temps la tend */
+  pull?: number | null;
 }
 
 export interface Match {
@@ -1105,8 +1107,7 @@ function act(
   const { weapon } = fighter;
   const pull = pullOf(weapon.def);
   // (l'entraînement ne s'arrête pas faute de balles)
-  const endless = !!world.twists?.endless && fighter === world.me;
-  if ((!world.match || world.drill || endless) && !weapon.def.lure) {
+  if ((!world.match || world.drill) && !weapon.def.lure) {
     weapon.spare = weapon.def.spare;
   }
   if (dry(weapon) && weapon.def.lure) {
@@ -1140,7 +1141,7 @@ function act(
     emit({ type: "click", by: fighter });
   }
   fighter.pressed = fire;
-  const event = stepWeapon(weapon, fire, reload, dt * haste);
+  const event = stepWeapon(weapon, fire, reload, dt * haste, wish.pull);
   if (event === "shot") {
     fighter.noise = 0;
     // (un coup de lame coupe la soie)

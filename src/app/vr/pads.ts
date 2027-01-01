@@ -45,7 +45,7 @@ export class VrPads implements Source {
   constructor(
     private readonly find: () => Held,
     smooth: boolean,
-    /** Une arme dans la main droite : la gâchette tire, B recharge, X accroupit */
+    /** Une arme dans la main droite : la gâchette tire, B recharge, X accroupit, le stick change d'arme */
     private readonly armed = false,
   ) {
     this.turner = new Turner(smooth);
@@ -105,6 +105,7 @@ export class VrPads implements Source {
     if (this.armed) {
       out.fire ||= pad.buttons[PAD.trigger]?.pressed ?? false;
       out.reload ||= pressed(PAD.high);
+      out.switchWeapon ||= pressed(PAD.stick);
     } else {
       out.use ||= pressed(PAD.trigger) && this.mayUse();
       this.duck(pad.buttons[PAD.high]?.pressed ?? false, dt, out);

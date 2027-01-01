@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -37,7 +39,7 @@ type Step = "loading" | "ready" | "inside" | "none" | "failed";
 export class HeadsetComponent {
   /** #/casque?carte=town */
   readonly carte = input<string>();
-  /** Contre des bots, au revolver : #/casque?partie=town */
+  /** Contre des bots, avec le set d'armes choisi au menu : #/casque?partie=town */
   readonly partie = input<string>();
   protected readonly fight = computed(() => knownMap(this.partie()));
   protected readonly map = computed(
@@ -71,6 +73,8 @@ export class HeadsetComponent {
     viewChild.required<ElementRef<HTMLCanvasElement>>("canvas");
   private runtime: GameRuntime | null = null;
   private left = false;
+  /** L'adresse pour laquelle la carte a été chargée */
+  private asked: string | null = null;
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -78,6 +82,15 @@ export class HeadsetComponent {
       this.runtime?.dispose();
     });
     afterNextRender(() => void this.load());
+    // (une autre adresse dans le même onglet garde cette page : elle repart de zéro)
+    const page = inject(DOCUMENT);
+    effect(() => {
+      const wish = `${this.carte()} ${this.partie()}`;
+      this.asked ??= wish;
+      if (wish !== this.asked) {
+        page.location.reload();
+      }
+    });
   }
 
   private async load() {
@@ -95,9 +108,10 @@ export class HeadsetComponent {
         ...{ canvas, surface: canvas, headset: true },
         // (WebGPU dans un casque est encore trop récent)
         ...{ forceWebGL: true, settings: loadSettings() },
-        loadout: this.armed()
-          ? { ...loadLoadout(), set: DEFAULT_SET, map: this.map() }
-          : loadLoadout(),
+        loadout: {
+          ...{ ...loadLoadout(), map: this.map() },
+          ...(this.range() ? { set: DEFAULT_SET } : {}),
+        },
         ...{ visit: this.armed() ? null : this.map(), counts: false },
         rules: this.fight() ? { ...FIRST_RULES, bots: BOTS } : null,
         ...{ trial: null, quest: null, craft: null },

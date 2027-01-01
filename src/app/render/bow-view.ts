@@ -13,7 +13,7 @@ import type { Weapon } from "../sim/weapon";
 import { disposeTree } from "./dispose";
 import { type HandKit, graft } from "./hand-kit";
 import { Carrier, WeaponMotion } from "./weapon-motion";
-import { SHRINK, WeaponClip } from "./weapon-view";
+import { SHRINK, STILL, WeaponClip } from "./weapon-view";
 
 /** Place de la poignée devant l'œil (m), comme dans design/viewmodels/bow.py */
 const HOLD = {
@@ -33,6 +33,9 @@ export class BowView {
   /** Le geste en cours ; nul quand la corde suit la charge */
   private gesture: AnimationAction | null = null;
   private drawn = 0;
+  private readonly pinch: Mesh;
+  /** Dans une vraie main (casque), plus devant l'œil */
+  private loose = false;
 
   private constructor(
     private readonly model: Group,
@@ -48,7 +51,8 @@ export class BowView {
       }
     });
     graft(model, "weapon", kit.make("Bow", "L"));
-    graft(model, "handR", kit.make("Pinch", "R"));
+    this.pinch = kit.make("Pinch", "R");
+    graft(model, "handR", this.pinch);
     this.tip = model.getObjectByName("muzzle") ?? model;
     this.root.scale.setScalar(SHRINK);
     this.root.add(model);
@@ -87,6 +91,17 @@ export class BowView {
     this.model.visible = on;
   }
 
+  loosen(on: boolean): void {
+    this.loose = on;
+    this.root.scale.setScalar(on ? 1 : SHRINK);
+    this.pinch.visible = !on;
+  }
+
+  /** La main droite est sur la corde, ou ailleurs */
+  clasp(on: boolean): void {
+    this.pinch.visible = on;
+  }
+
   update(dt: number, by: Carrier, weapon: Weapon): void {
     const { motion, root, gesture, hold } = this;
     const pull = this.actions.get("Pull");
@@ -100,7 +115,12 @@ export class BowView {
       pull.time = this.drawn * pull.getClip().duration;
     }
     this.mixer.update(dt);
-    motion.update(dt, by);
+    motion.update(dt, this.loose ? STILL : by);
+    if (this.loose) {
+      root.position.set(0, 0, 0);
+      root.rotation.x = 0;
+      return;
+    }
     root.position
       .set(hold.x + motion.x, hold.y + motion.y, hold.z + motion.z)
       .multiplyScalar(SHRINK);

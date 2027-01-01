@@ -15,7 +15,7 @@ import { HandCharm, type Charmed } from "./hand-charm";
 import { HandKit } from "./hand-kit";
 import type { HandStyle } from "./hand-styles";
 import type { Carrier } from "./weapon-motion";
-import { BARREL, HOLD, SHRINK, WeaponClip, WeaponView } from "./weapon-view";
+import { HOLD, SHRINK, WeaponClip, WeaponView } from "./weapon-view";
 
 /** Temps pour sortir les deux armes de l'écran, et pour les y ramener (s) */
 const DIP = 0.35;
@@ -38,7 +38,11 @@ const SIGHTED = 0.72;
 /** Ce que le joueur tient */
 export class HandsView {
   readonly root = new Group();
+  /** Ce que porte chaque main. Devant l'œil, tout est à sa place d'origine. */
+  readonly grips = { right: new Group(), left: new Group() };
   loose = false;
+  /** Laquelle d'une paire tire ; nulle : chacune son tour */
+  turn: "R" | "L" | null = null;
   private last: WeaponView;
   /** Celui des deux pistolets qui vient de tirer */
   private shot: GunView;
@@ -61,8 +65,9 @@ export class HandsView {
     this.shot = gun;
     this.mirror.scale.x = -1;
     this.mirror.add(twin.root);
-    this.arms.add(right.root, left.root, bow.root, sling.root, gun.root);
-    this.arms.add(this.mirror);
+    this.grips.right.add(right.root, gun.root);
+    this.grips.left.add(left.root, this.mirror, bow.root, sling.root);
+    this.arms.add(this.grips.right, this.grips.left);
     this.loosen(false);
     this.root.add(this.arms, right.light);
   }
@@ -87,16 +92,28 @@ export class HandsView {
     return new HandsView(right, left, bow, sling, gun, twin, bonus);
   }
 
-  /** Dans une vraie main (casque, le revolver seulement), ou devant l'œil */
+  /** Dans de vraies mains (casque), ou devant l'œil */
   loosen(on: boolean): void {
+    const { right, left, bow, sling, gun, twin, grips } = this;
     this.loose = on;
-    this.right.loosen(on);
-    const { position } = this.right.light;
-    if (on) {
-      position.set(0, BARREL.y + 0.1, BARREL.z - 0.15);
-    } else {
-      position.set(HOLD.x, HOLD.y + 0.3, HOLD.z - 1.2).multiplyScalar(SHRINK);
+    this.turn = null;
+    for (const view of [right, left, bow, sling, gun, twin]) {
+      view.loosen(on);
     }
+    for (const grip of [grips.right, grips.left]) {
+      grip.position.set(0, 0, 0);
+      grip.quaternion.identity();
+    }
+    right.light.position
+      .set(HOLD.x, HOLD.y + 0.3, HOLD.z - 1.2)
+      .multiplyScalar(SHRINK);
+  }
+
+  /** Au casque : la deuxième main est sur l'arme, ou sur la corde */
+  clasp(on: boolean): void {
+    this.gun.clasp(on);
+    this.bow.clasp(on);
+    this.sling.clasp(on);
   }
 
   /** La paire se recharge hors de l'écran : seul le revolver simple le montre */
@@ -128,8 +145,18 @@ export class HandsView {
 
   /** `flash` : du feu au bout du canon */
   fire(weapon: Weapon, flash = true): void {
+    this.shoot(weapon, flash);
+    if (this.loose && flash) {
+      // (l'éclair éclaire là où est vraiment l'arme)
+      const { position } = this.right.light;
+      this.root.worldToLocal(this.muzzleAt(position));
+    }
+  }
+
+  private shoot(weapon: Weapon, flash: boolean): void {
+    const hand = this.turn ?? handOf(weapon);
     if (!SPECIAL.includes(weapon.def)) {
-      this.shot = handOf(weapon) === "R" ? this.gun : this.twin;
+      this.shot = hand === "R" ? this.gun : this.twin;
       this.shot.fire(flash);
       if (flash) {
         this.right.blaze();
@@ -141,7 +168,7 @@ export class HandsView {
       drawn.fire();
       return;
     }
-    this.last = handOf(weapon) === "R" ? this.right : this.left;
+    this.last = hand === "R" ? this.right : this.left;
     this.last.fire();
   }
 
@@ -155,7 +182,7 @@ export class HandsView {
 
   /** `keep` : part de l'image gardée par le zoom ; l'arme, elle, ne grossit pas */
   update(dt: number, by: Carrier, weapon: Weapon, keep: number): void {
-    const dip = dipOf(weapon);
+    const dip = this.loose ? 0 : dipOf(weapon);
     const drawn = this.drawnBy(weapon.def);
     this.held = weapon.def;
     this.root.scale.z = 1 / keep;

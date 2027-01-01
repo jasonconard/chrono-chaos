@@ -17,7 +17,7 @@ describe("ce qu'on lit dans le casque", () => {
     world.me.kills = 2;
     const { title, lines } = wristPage(world, null);
     expect(title).toBe("Vie 40");
-    expect(lines[0]).toMatch(/^Balles : \d+ sur \d+$/);
+    expect(lines[0]).toMatch(/^Revolver : \d+, \d+ en réserve$/);
     expect(lines[1]).toMatch(/^Score : 2 sur \d+ \(1er\)$/);
   });
 

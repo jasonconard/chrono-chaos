@@ -26,9 +26,8 @@ export const HOLD = { x: 0.128, y: -0.178, z: -0.35 } as const;
  * dans le corps du joueur et ne traverse donc jamais un mur.
  */
 export const SHRINK = 0.4;
-/** Dans la main d'un casque, elle a sa vraie taille ; le bout du canon, vu de la poignée (m) */
-export const BARREL = { y: 0.105, z: -0.352 } as const;
-const STILL: Carrier = { yaw: 0, pitch: 0, speed: 0, grounded: true };
+/** Dans une vraie main, elle ne se balance pas */
+export const STILL: Carrier = { yaw: 0, pitch: 0, speed: 0, grounded: true };
 const FLASH = 0.045;
 /** De combien l'arme descend pour sortir de l'écran (m) */
 const DIP = 0.42;

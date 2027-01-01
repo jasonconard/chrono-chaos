@@ -845,7 +845,7 @@ export class Shooting {
     this.live(dt);
     if (this.eject > 0 && (this.eject -= dt) <= 0) {
       if (this.hands.loose) {
-        this.hands.root.getWorldPosition(this.spot);
+        this.hands.grips.right.getWorldPosition(this.spot);
       } else {
         this.stage.camera.localToWorld(this.spot.set(0.07, -0.12, -0.3));
       }
@@ -1269,7 +1269,7 @@ export class Shooting {
     if (linger) {
       // (dans le ciel aussi : il dénonce même un tir perdu)
       const { x, y, z } = hit ?? this.beyond(by, range);
-      if (mine) {
+      if (mine && !this.hands.loose) {
         this.stage.camera.localToWorld(this.spot.copy(RAY_FROM));
       }
       this.beams.shoot(this.spot, x, y, z, linger);
@@ -1352,7 +1352,8 @@ export class Shooting {
     const { me } = world;
     traceArc(world, me, path);
     const { def } = me.weapon;
-    const muzzle = def.hold === "rifle" ? this.hands.tipAt(this.spot) : null;
+    const seen = def.hold === "rifle" || this.hands.loose;
+    const muzzle = seen ? this.hands.tipAt(this.spot) : null;
     const zone = def.lure ? 0.45 : areaOf(def);
     this.arc.update(path, this.stage.camera, zone, muzzle);
   }
