@@ -1,3 +1,5 @@
+import { ARMS } from "./armory";
+import { owned } from "./arsenal";
 import { castRay } from "./ray";
 import type { Block, Room, Spot } from "./room";
 import { type Fighter, revive } from "./fighter";
@@ -12,13 +14,15 @@ import {
   createLens,
   resetLens,
 } from "./watchers";
-import { CAN } from "./weapon";
+import { CAN, type WeaponDef } from "./weapon";
+import type { Zone } from "./zones";
 import type { World, WorldEvent } from "./world";
 
 export const STEALTH = {
   /** On part de là, et l'on en perd */
   points: 1000,
-  ...{ alarm: 400, search: 100, lens: 100, knock: 50 },
+  // (assommer ou tuer ne coûte rien : seul compte d'être repéré)
+  ...{ alarm: 400, search: 100, lens: 100 },
   /** Le temps ne coûte rien jusque-là (s), puis tant de points par tranche (s) */
   ...{ calm: 240, slice: 10, late: 10 },
   /** Un garde assommé dort (s) ; moins longtemps si on le trouve */
@@ -34,6 +38,12 @@ export const STEALTH = {
   /** Plus haut ou plus bas : un autre étage (m) */
   floor: 1.6,
 } as const;
+
+/** Trouvé en route : trois balles, et rien pour le recharger */
+export const HUSH: WeaponDef = {
+  ...{ ...ARMS.silenced, magazine: 3, spare: 0 },
+  ...{ hush: true, back: Infinity },
+};
 
 interface Place {
   readonly x: number;
@@ -66,6 +76,8 @@ export interface StealthPlan {
   readonly shuts: readonly Shut[];
   /** Les canettes à ramasser */
   readonly cans: readonly Place[];
+  /** Le pistolet silencieux */
+  readonly gun?: Place;
   readonly stages: readonly Stage[];
   readonly watch: WatchPlan;
   readonly lenses?: readonly LensSpot[];
@@ -79,6 +91,7 @@ export interface Tally {
   /** Les caméras passées au rouge */
   lenses: number;
   knocks: number;
+  kills: number;
   /** Combien de fois un garde s'est douté de quelque chose */
   doubts: number;
   /** Ceux qui ont dormi, au moins une fois */
@@ -106,6 +119,8 @@ export type StealthEvent =
   /** Un garde s'endort, ou se réveille */
   | { type: "knock"; who: Fighter; by: Fighter }
   | { type: "wake"; who: Fighter }
+  /** Une balle emporte son casque */
+  | { type: "helmet"; who: Fighter; by: Fighter }
   | { type: "can"; at: number }
   | LensEvent;
 
@@ -150,7 +165,7 @@ export const shutBlocks = (
   });
 
 const fresh = (): Tally => ({
-  ...{ alarms: 0, searches: 0, lenses: 0, knocks: 0, doubts: 0 },
+  ...{ alarms: 0, searches: 0, lenses: 0, knocks: 0, kills: 0, doubts: 0 },
   slept: new Set(),
 });
 
@@ -200,7 +215,7 @@ export const lateOf = (played: number): number =>
   STEALTH.late;
 
 export const scoreOf = (
-  { alarms, searches, lenses, knocks }: Tally,
+  { alarms, searches, lenses }: Tally,
   played: number,
 ): number =>
   Math.max(
@@ -209,7 +224,6 @@ export const scoreOf = (
       alarms * STEALTH.alarm -
       searches * STEALTH.search -
       lenses * STEALTH.lens -
-      knocks * STEALTH.knock -
       lateOf(played),
   );
 
@@ -276,6 +290,23 @@ export function knock(world: World, by: Fighter, emit: Emit): boolean {
   return true;
 }
 
+/** Ce que fait une balle étouffée à ce garde ; nul : rien de spécial */
+export function pierce(
+  { stealth, watch, me }: World,
+  who: Fighter,
+  by: Fighter,
+  zone: Zone,
+): "helmet" | "kill" | null {
+  const hit = stealth && by === me && me.weapon.def.hush && zone === "head";
+  const guard = hit && watch?.guards.find(({ fighter }) => fighter === who);
+  if (!guard) {
+    return null;
+  }
+  const kind = guard.helmet ? "helmet" : "kill";
+  guard.helmet = false;
+  return kind;
+}
+
 /** Ce qu'il retient de ce que font les gardes */
 export function hearStealth(
   { stealth, watch }: World,
@@ -301,6 +332,14 @@ export function hearStealth(
         : (gauge ?? 0) >= GUARD.odd
           ? "seen"
           : "heard";
+    }
+  } else if (event.type === "hurt" && event.dead) {
+    const guard = watch?.guards.find(({ fighter }) => fighter === event.who);
+    if (guard) {
+      run.kills++;
+      setMood(guard, "calm");
+      Object.assign(guard, { radio: -1, rate: 0, nap: 0, found: false });
+      guard.fighter.stays = true;
     }
   } else if (event.type === "lens") {
     run.lenses += event.now === "red" ? 1 : 0;
@@ -339,15 +378,16 @@ export function stepStealth(world: World, dt: number, emit: Emit): boolean {
   if (!me.alive) {
     return false;
   }
-  const { body, weapon } = me;
+  const { body } = me;
+  // (dans la main ou dans la poche, le pistolet sorti)
+  const weapon = owned(me, CAN);
   stealth.cans.forEach((can, at) => {
-    const carried = weapon.ammo + weapon.spare;
     const near = Math.hypot(can.x - body.x, can.z - body.z) < STEALTH.grab;
     const level = Math.abs(can.y - body.y) < STEALTH.floor / 2;
-    if (can.taken || !near || !level || weapon.def !== CAN) {
+    if (can.taken || !near || !level || !weapon) {
       return;
     }
-    if (carried < STEALTH.cans) {
+    if (weapon.ammo + weapon.spare < STEALTH.cans) {
       can.taken = true;
       // (la main vide en prend une tout de suite)
       if (weapon.ammo === 0 && weapon.reloading === 0) {

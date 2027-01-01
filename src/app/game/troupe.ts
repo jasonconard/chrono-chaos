@@ -180,6 +180,7 @@ export class Troupe {
       const dizzy =
         !alive &&
         !headless &&
+        !fighter.stays &&
         (fatal === "head" || fatal === "leg") &&
         since > 0.4 &&
         (since < 2.9 || fighter.asleep);

@@ -1,4 +1,6 @@
 import { ARENAS } from "../sim/arenas";
+import { give } from "../sim/arsenal";
+import { HUSH } from "../sim/stealth";
 import { setMood } from "../sim/guard";
 import { createWorld } from "../sim/world";
 import { stealthHud, stealthTale } from "./stealth-hud";
@@ -18,7 +20,7 @@ describe("l'infiltration à l'écran", () => {
     const hud = stealthHud(play())!;
     expect(hud).toMatchObject({
       ...{ worry: "calm", place: "Ruelle nord" },
-      ...{ step: 0, steps: 5, cans: 1, room: 2 },
+      ...{ step: 0, steps: 5, cans: 1, room: 2, gun: null },
     });
   });
 
@@ -31,6 +33,15 @@ describe("l'infiltration à l'écran", () => {
       stage: 1,
       run: { ...world.stealth!.run, knocks: 0 },
     });
+    expect(stealthHud(world)!.news).toBeNull();
+  });
+
+  it("compte les balles du pistolet en main, et les canettes en poche", () => {
+    const world = play();
+    give(world.me, HUSH);
+    expect(stealthHud(world)).toMatchObject({ gun: 3, cans: 1 });
+    // (plus de conseil : on a déjà tué)
+    world.stealth!.run.kills = 1;
     expect(stealthHud(world)!.news).toBeNull();
   });
 
@@ -74,7 +85,7 @@ describe("l'infiltration à l'écran", () => {
       alarms: 3,
       searches: 2,
       lenses: 1,
-      knocks: 1,
+      ...{ knocks: 1, kills: 2 },
       doubts: 6,
     });
     world.match!.played = 255;
@@ -87,7 +98,7 @@ describe("l'infiltration à l'écran", () => {
       ],
       ["1", 100],
       ...[
-        ["1", 50],
+        ["3", 0],
         ["4:15", 20],
       ],
     ]);

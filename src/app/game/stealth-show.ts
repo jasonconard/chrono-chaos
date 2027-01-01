@@ -59,6 +59,9 @@ export class StealthShow {
         return senses.fall(event.who);
       case "wake":
         return senses.from(event.who, "relief", 1.2, 14);
+      case "helmet":
+        senses.from(event.who, "clonk", 1.4, 40);
+        return senses.buzz("hit");
       case "lens":
         senses.lens(event.at, LENSES[event.now], event.now === "red" ? 1.5 : 1);
         return event.now === "red" ? senses.buzz("hurt") : undefined;

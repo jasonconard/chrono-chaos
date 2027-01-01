@@ -30,6 +30,7 @@ import type { World } from "../sim/world";
 import { canModel } from "./can-model";
 import type { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
+import { HelmetsView } from "./helmets-view";
 import { LensView } from "./lens-view";
 import { shutShape } from "./shut-shapes";
 
@@ -53,6 +54,7 @@ export class StealthView {
   private readonly rings: InstancedMesh;
   private readonly gem: Mesh;
   private readonly eyes: LensView;
+  private readonly helmets: HelmetsView;
   private readonly ghost = new Group();
   private readonly label = sprite("Ils vous croient ici", CYAN);
   private body: CharacterView | null = null;
@@ -71,11 +73,14 @@ export class StealthView {
     private readonly headOf: (who: Fighter, out: Vector3) => Vector3 | null,
     /** Une copie de mon personnage, dès qu'il est chargé */
     private readonly double: () => CharacterView | null,
+    /** Le crâne d'un garde, s'il se voit */
+    skullOf: (who: Fighter) => Object3D | null,
   ) {
     const { plan, cans } = stealth;
     this.root.add(...closures(world, stealth));
     this.eyes = new LensView(stealth.lenses, world.room.blocks);
-    this.root.add(this.eyes.root);
+    this.helmets = new HelmetsView(world, skullOf);
+    this.root.add(this.eyes.root, this.helmets.root);
     const model = canModel();
     this.cans = new InstancedMesh(
       ...([model.geometry, model.material, cans.length] as const),
@@ -121,6 +126,7 @@ export class StealthView {
     const live = !world.match?.over;
     this.place();
     this.eyes.update(dt);
+    this.helmets.update(dt);
     this.gem.visible = live && stage === plan.stages.length - 1;
     this.gem.rotation.y = this.time * 2;
     this.haunt(dt, live, camera);

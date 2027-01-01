@@ -23,7 +23,7 @@ import type { World, WorldEvent } from "./world";
 /** Ce qui s'entend, et d'où (m) */
 export const NOISES = {
   ...{ door: 7, smash: 10, thrown: 10, bell: 14, landing: 8, splash: 8 },
-  shot: 45,
+  ...{ shot: 45, hush: 6 },
   /** Plus bas, une chute ne s'entend pas plus qu'un pas (m/s) */
   heavy: 5,
 } as const;
@@ -40,6 +40,8 @@ export interface WatchPlan {
   readonly rounds: readonly Round[];
   readonly grounds?: readonly Ground[];
   readonly bells?: readonly Bell[];
+  /** Ceux qui portent un casque : leur rang dans les rondes */
+  readonly helmets?: readonly number[];
 }
 
 /** Les gardes d'une partie, et ce qu'ils viennent d'entendre */
@@ -100,9 +102,11 @@ export function createWatch(
   const bots = fighters.filter(({ human }) => !human);
   const guards = plan.rounds.slice(0, bots.length).map((round, i) => {
     post(bots[i]!, round);
-    return createGuard(
+    const guard = createGuard(
       ...([bots[i]!, round, new Belief(ways), createRng(77 + i), i] as const),
     );
+    guard.helmet = plan.helmets?.includes(i) ?? false;
+    return guard;
   });
   return {
     plan,
@@ -122,14 +126,29 @@ export function resetWatch({ watch }: World): void {
   watch.noises.length = watch.inside.length = 0;
   watch.loud = watch.beat = 0;
   watch.ajar.clear();
-  for (const guard of watch.guards) {
+  watch.guards.forEach((guard, i) => {
     post(guard.fighter, guard.round);
     resetGuard(guard);
+    guard.helmet = watch.plan.helmets?.includes(i) ?? false;
+  });
+}
+
+/** Une balle l'a touché sans le tuer : il sait qu'on lui veut du mal, et d'où */
+function startle(guard: Guard, from: Player, emit: Emit): void {
+  if (guard.mood !== "alert") {
+    change(guard, "alert", emit);
+    guard.radio = GUARD.radio;
   }
+  guard.stirred = true;
+  guard.belief.hear(from, 1.5);
 }
 
 /** Un bruit du joueur. Ceux des gardes n'étonnent pas leurs collègues. */
-export function hearWatch({ watch, me }: World, event: WorldEvent): void {
+export function hearWatch(
+  { watch, me }: World,
+  event: WorldEvent,
+  emit: Emit,
+): void {
   if (!watch) {
     return;
   }
@@ -149,8 +168,15 @@ export function hearWatch({ watch, me }: World, event: WorldEvent): void {
       return event.who === me ? make(me.body, NOISES.splash) : undefined;
     case "shot":
       return event.by === me && !me.weapon.def.melee
-        ? make(me.body, NOISES.shot)
+        ? make(me.body, me.weapon.def.hush ? NOISES.hush : NOISES.shot)
         : undefined;
+    case "hurt":
+    case "helmet": {
+      const guard = watch.guards.find(({ fighter }) => fighter === event.who);
+      return guard?.fighter.alive && event.by === me
+        ? startle(guard, me.body, emit)
+        : undefined;
+    }
     case "strike":
       return event.by === me ? make(event.hit, NOISES.thrown) : undefined;
   }
@@ -224,7 +250,7 @@ function notice(world: World, watch: Watch, guard: Guard, emit: Emit): void {
   eye.yaw = body.yaw;
   for (const other of watch.guards) {
     const { x, y, z } = other.fighter.body;
-    const lies = other.nap > 0 && !other.found;
+    const lies = (other.nap > 0 || other.fighter.stays) && !other.found;
     if (lies && spots(eye, { x, y: y + 0.4, z }, GUARD.body, sights)) {
       other.found = true;
       // (il le secoue)

@@ -66,6 +66,8 @@ export const KARAOKE_STEALTH: StealthPlan = {
     ...round("9.2,9 16.8,11.4", R),
     ...round("17.4,16.4", S),
   ],
+  // (au bout du détour, sous la caméra de la cour)
+  gun: { x: 19, y: 0, z: -15.5 },
   // (la cour, sur le détour ; le bas de l'escalier de l'hôtel ; au-dessus du coffre)
   lenses: [
     lens([21.95, 2.9, -12, Math.PI / 2], [0.35, 2.75]),
@@ -96,6 +98,8 @@ export const KARAOKE_STEALTH: StealthPlan = {
   ],
   watch: {
     ...KARAOKE_WATCH,
+    // (celui des bains, et le chef, au bureau)
+    helmets: [4, 6],
     rounds: [
       // (il tourne longtemps le dos à la ruelle : on apprend à venir derrière lui)
       [

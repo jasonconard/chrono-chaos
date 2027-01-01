@@ -10,7 +10,7 @@ L'inspiration est [INKOGiTA](https://kalabasa.itch.io/inkogita), pour une idée 
 
 ## Décidé
 
-- **Moyens** : pas d'arme à feu. On assomme un garde par derrière, sans bruit ; il se réveille plus tard, ou un collègue le trouve et donne l'alerte. Chaque garde assommé coûte un peu au score. On lance des objets pour attirer.
+- **Moyens** : on assomme un garde par derrière, sans bruit ; il se réveille plus tard, ou un collègue le trouve et donne l'alerte. Ni assommer ni tuer ne coûte rien : seul compte d'être repéré. Un pistolet silencieux se trouve en route (ajouté le 1er janvier 2027). On lance des objets pour attirer.
 - **Lisibilité** : les gardes, leur cône et le bruit de vos pas sur le radar ; une silhouette fantôme dans le décor, là où ils vous croient, dès qu'ils vous cherchent.
 - **Gardes** : le service de sécurité de l'hôtel capsule, avec lampes torches et talkies-walkies. Nouveaux personnages, à valider sur images.
 - **Trajet** : de la ruelle nord au coffre du bureau du patron, au deuxième étage de l'hôtel.
@@ -64,6 +64,10 @@ Tout se fait au clavier, au tactile et à la manette.
 
 Deux ou trois, aux passages importants : elles balaient, avec un faisceau visible et un voyant. Vert : rien. Orange : elle vous voit. Rouge, après une seconde et demie : elle envoie le garde le plus proche, sans déclencher l'alerte générale. Un objet lancé dessus l'aveugle dix secondes. Le jeu a déjà des caméras à regarder (Tour, éditeur) ; il faut leur apprendre à voir.
 
+### Le pistolet silencieux
+
+Demandé le 1er janvier 2027. Il se trouve au bout du détour, sous la caméra de la cour : trois balles, rien pour le recharger. Une balle dans la tête tue aussitôt, sans bruit au-delà de six mètres. Deux gardes ont un casque, celui des bains et le chef : la première balle l'emporte et alerte le garde, la deuxième le tue avant que son appel parte, si l'on est assez rapide. Ailleurs que dans la tête, la balle blesse et alerte. Un garde tué ne se relève pas, mais un collègue qui trouve le corps donne l'alerte. Une balle aveugle aussi une caméra.
+
 ### Le trajet
 
 1. **La ruelle nord**, un garde : on apprend à passer dans son dos.
@@ -92,7 +96,7 @@ On part de 1 000 points, et l'on en perd.
 | Une alerte générale                                    | 400    |
 | Un garde qui part en recherche                         | 100    |
 | Une caméra au rouge                                    | 100    |
-| Un garde assommé                                       | 50     |
+| Un garde assommé                                       | 0      |
 | Au-delà de quatre minutes, par tranche de dix secondes | 10     |
 
 Bronze : arriver au coffre. Argent : 600 points. Or : 900 points, donc presque sans être soupçonné. À la fin, un titre selon la partie : « Fantôme » sans aucun soupçon, « Marchand de sable » si tout le monde dort, « Discret comme un camion » après trois alertes. Seuils à régler en jouant.
@@ -131,7 +135,8 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
   - `sim/watchers.ts` (balayage, jauge, rouge, aveuglement), `render/lens-view.ts` (tête, voyant, faisceau). Le faisceau s'arrête sur ce qu'il touche : ce qui est éclairé est ce qu'elle voit.
   - Un étage compte comme un long détour quand elle choisit le garde le plus proche. Le garde qu'elle envoie n'est pas compté en plus.
   - Le test de passage tient compte des caméras : 128 secondes sans être vu, à une seconde près, au lieu de 99.
-- [ ] 5. L'équipe de sécurité : images à valider, puis modèles et sons.
+- [ ] 4 bis. Le pistolet silencieux et les casques. Codés le 1er janvier 2027, à essayer. `HUSH` et `pierce` dans `sim/stealth.ts`, `render/helmets-view.ts` ; le casque est provisoire, à revoir avec l'équipe.
+- [ ] 5. L'équipe de sécurité, casques compris : images à valider, puis modèles et sons.
 - [ ] 6. Réglage de la difficulté, entrée dans les Défis, récompense à choisir.
 
 ## À vérifier sur appareil

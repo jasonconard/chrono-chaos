@@ -211,6 +211,7 @@ export function hitLenses(
   from: Ray,
   far: number,
   emit: Emit,
+  round: number = LENS.round,
 ): void {
   if (by !== me) {
     return;
@@ -227,7 +228,7 @@ export function hitLenses(
     const gap = Math.hypot(
       ...[px - from.dx * t, py - from.dy * t, pz - from.dz * t],
     );
-    const { round, blind } = LENS;
+    const { blind } = LENS;
     if (lens.blind === 0 && t > -round && t <= far + round && gap <= round) {
       Object.assign(lens, { blind, gauge: 0, red: 0, sees: false });
       emit({ type: "lens", at, now: "blind" });

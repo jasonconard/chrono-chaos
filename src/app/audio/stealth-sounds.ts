@@ -53,6 +53,13 @@ export const STEALTH_SOUNDS = {
   ],
   /** Elle repart */
   awake: [note(180, 330, 0.3, 0.26), note(660, 655, 0.05, 0.22, 0.32)],
+  /** Une balle emporte un casque : un coup de cloche fêlée */
+  clonk: [
+    click(0, 2600, 0.9),
+    note(1180, 1120, 0.34, 0.42),
+    note(1730, 1690, 0.22, 0.26, 0.004),
+    note(420, 300, 0.16, 0.4),
+  ],
   /** Une canette vide qui tombe, rebondit et roule */
   tin: [
     click(0, 1300, 0.9),

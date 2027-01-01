@@ -187,7 +187,7 @@ describe("le haut de l'écran", () => {
   it("en infiltration : la santé, les canettes, et la touche pour lancer", async () => {
     const stealth: HudState["stealth"] & object = {
       ...{ worry: "calm" as const, news: null, place: "Ruelle nord" },
-      ...{ step: 0, steps: 5, cans: 1, room: 2 },
+      ...{ step: 0, steps: 5, cans: 1, room: 2, gun: null },
     };
     const { page, text } = await show({
       ...{ alive: true, health: 80, device: "keyboard", stealth },
@@ -199,5 +199,13 @@ describe("le haut de l'écran", () => {
       ...{ alive: true, device: "gamepad", stealth: { ...stealth, cans: 0 } },
     });
     expect(none.page.querySelector(".tip")).toBeNull();
+    // (le pistolet silencieux en main : ses balles, à la place des canettes)
+    const armed = await show({
+      ...{ alive: true, device: "keyboard", weapon: "silenced" },
+      ...{ ammo: 2, magazine: 3, stealth: { ...stealth, gun: 2 } },
+    });
+    expect(armed.text(".tip")).toBe("Clic Tirer");
+    expect(armed.page.querySelector(".cans")).toBeNull();
+    expect(armed.page.querySelectorAll(".ammo > i")).toHaveLength(3);
   });
 });

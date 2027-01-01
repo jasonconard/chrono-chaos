@@ -197,6 +197,17 @@ table {
 }
 
 @media (max-height: 420px) {
+  // (le décompte et la surprise tiennent ensemble)
+  table {
+    font-size: 0.92rem;
+    line-height: 1.2;
+  }
+
+  .secret {
+    gap: 5px;
+    font-size: 0.92rem;
+  }
+
   .panel {
     grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
     gap: 16px;

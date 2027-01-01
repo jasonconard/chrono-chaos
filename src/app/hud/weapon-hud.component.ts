@@ -141,7 +141,11 @@ const KEYS = {
     @if (hud().sick) {
       <span class="fever"></span>
     }
-    <app-news [notice]="hud().notice" [line]="hud().line ?? null" />
+    <app-news
+      [class.low]="!!hud().stealth"
+      [notice]="hud().notice"
+      [line]="hud().line ?? null"
+    />
     @if (hud().peril) {
       <span class="peril" [style.opacity]="hud().peril"><i></i></span>
     }
@@ -166,10 +170,15 @@ const KEYS = {
             <b>{{ k.use }}</b> {{ hud().door }}
           </p>
         }
-        @if (hud().stealth?.cans && key(); as k) {
-          <p class="plate tip">
-            <b>{{ k.fire }}</b> Lancer
-          </p>
+        @if (hud().stealth; as stealth) {
+          @if (stealth.gun !== null || stealth.cans > 0) {
+            @if (key(); as k) {
+              <p class="plate tip">
+                <b>{{ k.fire }}</b>
+                {{ stealth.gun === null ? "Lancer" : "Tirer" }}
+              </p>
+            }
+          }
         }
         @if (hud().charms; as charms) {
           <p
@@ -220,7 +229,8 @@ const KEYS = {
               }
             </div>
           }
-          @if (hud().stealth; as stealth) {
+          @if (hud().stealth && hud().stealth?.gun === null) {
+            @let stealth = hud().stealth!;
             <p
               class="cans"
               role="img"

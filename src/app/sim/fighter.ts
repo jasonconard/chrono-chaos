@@ -106,6 +106,8 @@ export interface Fighter {
   headless: boolean;
   /** Assommé, il se relèvera (stealth.ts) */
   asleep: boolean;
+  /** Abattu, son corps reste à terre : un collègue peut le trouver (stealth.ts) */
+  stays: boolean;
   /** Il est de la horde : il griffe à mains nues, et revient quand elle l'appelle */
   feral: boolean;
   /** Les talismans qu'il porte (wards.ts) */
@@ -169,7 +171,7 @@ export function createFighter(
     ...{ since: 0, hurtAge: Infinity, safe: 0, kills: 0, deaths: 0 },
     ...{ points: 0, extra: 0, deeds: 0, sick: false, giant: false, vip: false },
     ...{ undead: UNDEAD[cast] ?? null, headless: false },
-    asleep: false,
+    ...{ asleep: false, stays: false },
     charms: 0,
     ...{ feral: false, clawing: 0, stunt: null, hasty: 0, snared: 0 },
     clock: Infinity,
@@ -189,7 +191,7 @@ export function revive(fighter: Fighter, spot: Spot): void {
   fighter.health = FIGHT.health;
   fighter.armor = 0;
   fighter.alive = true;
-  fighter.headless = fighter.asleep = false;
+  fighter.headless = fighter.asleep = fighter.stays = false;
   fighter.clawing = 0;
   fighter.hasty = 0;
   fighter.snared = 0;
