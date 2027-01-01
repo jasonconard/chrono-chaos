@@ -144,6 +144,7 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
   - Ils sont dans `CAST`, mais pas dans `CASTS` : ni au choix, ni tirés au sort (`WATCHMEN`, `sim/cast.ts`). Les rendre jouables se décide à l'étape 6.
   - Les corps sont exportés tête nue (`TETE=nue build.py`, puis `troupe.sh exporte`). Casquette et casques sont à part (`design/roster/coiffes.py`, `props/coiffes.glb`), posés sur la tête par le jeu : un casque touché tombe et reste par terre.
   - Bandes et lampes brillent un peu dans le noir (`luire`, `design/roster/vigiles.py`).
+  - Leurs sons sont fabriqués (`tools/make-guards.mjs`, `design/sounds/gardes/`) et attendent un choix à l'oreille avant d'entrer dans le jeu : doutes, recherche, « Hé ! », soupir, radio, ronflement, réveil, ronde, clés.
 - [ ] 6. Réglage de la difficulté, entrée dans les Défis, récompense à choisir.
 
 ## À vérifier sur appareil
