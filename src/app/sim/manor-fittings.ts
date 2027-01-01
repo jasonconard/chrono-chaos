@@ -446,7 +446,10 @@ const BELOW: readonly Fitting[] = [
 const OUTSIDE: readonly Fitting[] = [
   put("fontaine", [-2.6, 0, 11.4], [2.6, 0.9, 16.6]),
   put("fontaine-statue", [-0.7, 0.9, 13.3], [0.7, 3, 14.7]),
-  put("voiture", [-10.4, 0, 18.6], [-5.8, 1.4, 20.6], 90),
+  // (la berline en panne : son modèle est dans design/vehicles)
+  put("voiture", [-10.56, 0, 18.6], [-9.28, 1, 20.6]),
+  put("voiture", [-9.28, 0, 18.6], [-7.2, 1.4, 20.6]),
+  put("voiture", [-7.2, 0, 18.6], [-5.64, 1, 20.6]),
   put("haie", [-13, 0, 9.6], [-7, 1.2, 10.8]),
   put("haie", [6.4, 0, 9.6], [12.4, 1.2, 10.8]),
   put("etabli-serre", [-28.1, 0, 9.7], [-24.6, 0.95, 11]),

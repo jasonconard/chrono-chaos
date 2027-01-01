@@ -1,4 +1,5 @@
 import { dry, wants, owned } from "./arsenal";
+import { type Car, engineOf, menaces } from "./cars";
 import { Chandelier, LUSTRE } from "./chandelier";
 import { BODY } from "./collide";
 import type { Reign } from "./colossus";
@@ -268,6 +269,7 @@ export interface Surroundings {
   readonly boosts?: readonly Boost[];
   readonly chandelier?: Chandelier | null;
   readonly kettle?: Kettle | null;
+  readonly cars?: readonly Car[];
   readonly rules?: Pick<Rules, "friendly"> & Partial<Pick<Rules, "mode">>;
   readonly twists?: Twists | null;
   readonly clouds?: readonly Cloud[];
@@ -303,6 +305,11 @@ export function driveBot(
   const fire = around.fires?.find((one) => inFire(bot, one, 0.5));
   if (fire && !tumbling(bot.body.stance)) {
     flee(bot, fire, around.nav, out);
+  }
+  // Une voiture en feu va exploser : il s'en éloigne
+  const car = around.cars?.find((one) => menaces(one, bot.body));
+  if (car && !bot.feral && !tumbling(bot.body.stance)) {
+    flee(bot, engineOf(car.spot), around.nav, out);
   }
   // Le monstre gronde : il quitte la chaussée par le trottoir le plus proche
   const { kettle = null } = around;

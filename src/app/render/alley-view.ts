@@ -31,7 +31,8 @@ import type { World } from "../sim/world";
 import type { Decor } from "./decor";
 import { AlleyLife, MOVERS, type Movers } from "./alley-life";
 import { gloss, glimpse } from "./alley-rooms";
-import { Glows, Steam, additive, shade } from "./neon";
+import { Glows, type Lamp, Steam, additive, shade } from "./neon";
+import { shadeUnder } from "./cars-view";
 import { night } from "./night";
 
 /** La plus forte lumière rangée dans la couleur des sommets (voir alley.py) */
@@ -40,6 +41,10 @@ const TONES: Record<Tone, string> = {
   ...{ warm: "#ffb060", red: "#ff4a36", blue: "#4a9cff" },
   ...{ green: "#6dff98", pink: "#ff64b4", pale: "#dcecff" },
 };
+/** Ce qui éclaire la rue, pour ce que le jeu y pose lui-même */
+export const ALLEY_LAMPS: readonly Lamp[] = LIGHTS.map(
+  ({ at, size, tone }) => ({ at, size, tint: TONES[tone] }),
+);
 /** L'enseigne de l'hôtel, qui grésille */
 const SIGN = new Vector3(-1.6, 6.4, 4.3);
 /** Le métro aérien passe au bout de la rue : sa voie, sa course et sa vitesse */
@@ -92,7 +97,12 @@ export class AlleyView implements Decor {
     this.life = new AlleyLife(movers, lit);
     this.train.add(train);
     this.train.position.set(RAIL.x, RAIL.y, -RAIL.end);
-    this.root.add(...parts, far, this.train, shade(ALLEY.blocks));
+    this.root.add(
+      ...parts,
+      far,
+      this.train,
+      shade(shadeUnder(ALLEY.blocks, ALLEY.cars)),
+    );
     this.root.add(this.glows.root, this.steam.mesh, this.beams.mesh);
     this.root.add(this.sky, this.life.root);
   }

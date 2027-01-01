@@ -9,7 +9,16 @@ import { GUARD_CLIPS, type GuardLine, type Watchman } from "./guards-bank";
 import { STEPS, type Tread } from "./steps-bank";
 import { SCENERY } from "./scenery";
 import { CryPace } from "./cry-pace";
-import { BREATHS, Clip, EFFECTS, RELOAD, WHIZZES, GROANS } from "./bank";
+import {
+  BREATHS,
+  CARS,
+  Clip,
+  DENTS,
+  EFFECTS,
+  RELOAD,
+  WHIZZES,
+  GROANS,
+} from "./bank";
 import { voiceOf } from "./voices";
 import { type GroanKind, type Throat, groanOf } from "./groans";
 import { REACTION_SOUNDS, type ReactionSound } from "./reaction-sounds";
@@ -90,6 +99,7 @@ type Simple =
   | "drown"
   | "whiz"
   | "crash"
+  | ("dent" | "vapour" | "kindle" | "wreck" | "scrap" | "embers")
   | "glass"
   | "chain"
   | "over"
@@ -209,6 +219,7 @@ export class Sounds {
   private effort = 0;
   private humming: Humming | null = null;
   private lastWhiz = -1;
+  private lastDent = -1;
   private lastWade = -1;
   private quiet = false;
   /** Sortie du son en cours de fabrication */
@@ -772,6 +783,34 @@ export class Sounds {
     this.click(0, 760, 0.8);
     this.tone(74, 52, 0.34, 0.7);
     this.noise({ length: 0.3, frequency: 260, volume: 0.6 });
+  }
+
+  /** Une balle dans la tôle d'une voiture : jamais deux fois la même prise de suite */
+  private dent(): void {
+    this.lastDent = other(DENTS.length, this.lastDent, Math.random);
+    this.clip(DENTS[this.lastDent]!, 0.9, 0, 0.96 + Math.random() * 0.08);
+  }
+
+  /** Son moteur fume, prend feu, explose ; la tôle retombe, et l'épave refroidit */
+  private vapour(): void {
+    this.clip(CARS.steam, 0.9);
+  }
+
+  private kindle(): void {
+    this.clip(CARS.kindle, 1);
+  }
+
+  private wreck(): void {
+    this.clip(CARS.blast, 1.2, 0, 0.97 + Math.random() * 0.06);
+    this.tone(95, 28, 0.6, 0.6);
+  }
+
+  private scrap(): void {
+    this.clip(CARS.scrap, 0.9);
+  }
+
+  private embers(): void {
+    this.clip(CARS.embers, 0.8);
   }
 
   /** La chaîne lâche */

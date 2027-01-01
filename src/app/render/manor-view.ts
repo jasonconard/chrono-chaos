@@ -10,6 +10,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { MANOR } from "../sim/manor";
+import { shadeUnder } from "./cars-view";
 import { thunderOf } from "../sim/thunder";
 import type { World } from "../sim/world";
 import type { Decor, DecorPart } from "./decor";
@@ -217,7 +218,9 @@ const isLoose = (name: string): boolean =>
 
 /** Les ombres viennent des blocs : bien moins de triangles que le décor */
 function shade(): Mesh {
-  const solid = MANOR.blocks.filter(({ open, edge }) => !open && !edge);
+  const solid = shadeUnder(MANOR.blocks, MANOR.cars).filter(
+    ({ open, edge }) => !open && !edge,
+  );
   const boxes = solid.map((block) => blockGeometry(block));
   const mesh = shadowOnly(mergeGeometries(boxes));
   boxes.forEach((box) => box.dispose());

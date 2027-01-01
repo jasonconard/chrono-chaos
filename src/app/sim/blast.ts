@@ -1,4 +1,5 @@
 import type { Dart } from "./arrows";
+import { blastCars } from "./cars";
 import { startle } from "./cats";
 import type { Fighter } from "./fighter";
 import { blastGlass } from "./glass";
@@ -6,6 +7,7 @@ import { ignite } from "./hazards";
 import { blastMines } from "./mines";
 import { blastProps } from "./props";
 import { castRay } from "./ray";
+import type { Block } from "./room";
 import { shove } from "./shove";
 import type { ShotHit } from "./trace";
 import type { WeaponDef } from "./weapon";
@@ -39,7 +41,8 @@ export function explode(
 
 /**
  * Souffle et blesse tous ceux qu'aucun mur ne protège, le lanceur aussi. `struck` l'a
- * reçue de plein fouet : déjà blessé, il est seulement emporté.
+ * reçue de plein fouet : déjà blessé, il est seulement emporté. `husk` : ce qui explose
+ * n'arrête pas son propre souffle.
  */
 export function blastAt(
   world: World,
@@ -48,6 +51,7 @@ export function blastAt(
   at: Surface,
   struck: Fighter | null,
   emit: Emit,
+  husk: Pick<Block, "min" | "max"> | null = null,
 ): void {
   const { blast = 0 } = def;
   if (blast === 0) {
@@ -59,6 +63,9 @@ export function blastAt(
   const x = at.x + at.nx * 0.15;
   const y = at.y + at.ny * 0.15 + 0.1;
   const z = at.z + at.nz * 0.15;
+  const walls = husk
+    ? world.room.blocks.filter((block) => !within(block, husk))
+    : world.room.blocks;
   for (const who of world.fighters) {
     if (!who.alive) {
       continue;
@@ -72,7 +79,7 @@ export function blastAt(
     }
     const k = Math.min(1, far / blast);
     const ray = { x, y, z, dx: dx / far, dy: dy / far, dz: dz / far };
-    if (who !== struck && castRay(ray, world.room.blocks, [], far)) {
+    if (who !== struck && castRay(ray, walls, [], far)) {
       continue;
     }
     shove(who, k, ray.dx, ray.dy, ray.dz);
@@ -84,5 +91,14 @@ export function blastAt(
   }
   if (!world.mirror) {
     blastMines(world, at, blast, emit);
+    blastCars(world, by, at, blast, emit);
   }
 }
+
+/** Ce bloc tient-il tout entier là-dedans ? */
+const within = (
+  block: Pick<Block, "min" | "max">,
+  { min, max }: Pick<Block, "min" | "max">,
+): boolean =>
+  block.min.every((v, k) => v >= min[k]! - 0.01) &&
+  block.max.every((v, k) => v <= max[k]! + 0.01);

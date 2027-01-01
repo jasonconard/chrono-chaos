@@ -251,9 +251,8 @@ def build(E):
     pairs={(round(b['min'][0]+1,2),b['min'][2]):b for b in D['things'] if b['kind']=='cabine'}; NAME=dict(monstre='pieuvre')
     VARY=dict(menu=0,totem=0,chevalet=0,nobori=0)
     for b in D['things']:
-        if b['kind']=='cabine': continue
+        if b['kind'] in('cabine','voiture'): continue   # (les voitures : design/vehicles, posees par le jeu)
         lo,hi=b['min'],b['max']; id=NAME.get(b['kind'],b['kind']); w,h,d=hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]
-        if b['kind']=='taxi': put(g,'taxi',(lo[0]+hi[0])/2,lo[1],(lo[2]+hi[2])/2,180 if (lo[2]+hi[2])<0 else 0,w=w,h=h,d=d); continue   # (on roule a gauche)
         if id in('menu','totem','chevalet','nobori'): VARY[id]+=1; k=VARY[id]-1; fit(g,id,lo,hi,turn=180 if b['south'] else 0,n=dict(menu=(0,1,2),totem=(0,1,2,3),chevalet=(0,1),nobori=(0,2,5,3,1,4))[id][k]); continue
         fit(g,id,lo,hi,turn=0 if id=='canape-cuir' and hi[2]<9 else 180 if b['south'] else 0)   # (deux canapes face a face)
     # ---- les enseignes

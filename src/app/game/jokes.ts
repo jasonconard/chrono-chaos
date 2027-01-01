@@ -7,12 +7,12 @@ export type Hit = readonly [past: string, rest: string];
 export type Kind =
   | ("gun" | "auto" | "shot" | "sniper" | "blast" | "ray" | "wand" | "arrow")
   | ("sling" | "blade" | "blunt" | "guitar" | "pan" | "acid" | "fire")
-  | ("steam" | "mic" | "plush")
+  | ("steam" | "mic" | "plush" | "car")
   | ("crush" | "head" | "claw" | "turret" | "ally" | "push" | "dunk" | "trip");
 
 /** Tout seul, comme un grand : « a [phrase] » */
 export type Alone =
-  "void" | "water" | "bomb" | "flames" | "cat" | "self" | "fall";
+  "void" | "water" | "bomb" | "flames" | "cat" | "self" | "fall" | "car";
 
 export const HITS: Readonly<Record<Kind, readonly Hit[]>> = {
   gun: [
@@ -117,6 +117,11 @@ export const HITS: Readonly<Record<Kind, readonly Hit[]>> = {
     ["arrosé", " à la tourelle"],
     ["transformé", " en passoire"],
   ],
+  car: [
+    ["garé", " trop près du moteur"],
+    ["recalé", " au contrôle technique"],
+    ["klaxonné", " un peu fort"],
+  ],
   ally: [
     ["confondu", " avec un ennemi"],
     ["pris", " pour un autre"],
@@ -142,6 +147,11 @@ export const ALONE: Readonly<Record<Alone, readonly string[]>> = {
     "oublié le parachute",
     "pris l’ascenseur, sans l’ascenseur",
     "raté une marche. La dernière.",
+  ],
+  car: [
+    "fait le plein… de trop près",
+    "laissé tourner le moteur… en feu",
+    "regardé sous le capot",
   ],
   water: [
     "bu la tasse. Toute la tasse.",

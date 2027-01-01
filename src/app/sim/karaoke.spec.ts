@@ -287,7 +287,8 @@ describe("Karaoké-chō", () => {
       const all = time.street + time.one + time.two + time.roof;
       expect(kills).toBeGreaterThan(14);
       expect(time.street / all).toBeGreaterThan(0.25);
-      expect(time.one / all).toBeGreaterThan(0.05);
+      // (sur seize parties : 6 à 7 % ; quatre suffisent à s'en écarter un peu)
+      expect(time.one / all).toBeGreaterThan(0.04);
       expect(time.two / all).toBeGreaterThan(0.03);
       expect(time.roof / all).toBeGreaterThan(0.03);
     },

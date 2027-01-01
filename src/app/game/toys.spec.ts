@@ -52,8 +52,6 @@ describe("ce qui répond aux balles à Karaoké-chō", () => {
     ["tambour", "drum"],
     ["distributeurs", "coins"],
     ["caisse", "coins"],
-    ["taxi", "honk"],
-    ["camionnette", "honk"],
     ["bornes", "arcade"],
     ["danse", "arcade"],
   ])("%s : %s, sans rien cracher", (kind, sound) => {

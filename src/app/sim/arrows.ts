@@ -6,6 +6,7 @@ import { hitTarget } from "./targets";
 import { ShotHit, trace } from "./trace";
 import { WeaponDef, BOW, areaOf, damageAt, flightOf } from "./weapon";
 import { blastAt, explode } from "./blast";
+import { shootCars } from "./cars";
 import { layMine, shootMines } from "./mines";
 import { tryChain } from "./chandelier";
 import { tryKettle } from "./kettle";
@@ -243,6 +244,9 @@ export function stepArrows(world: World, dt: number, emit: Emit): void {
     emit({ type: "strike", by, arrow, hit, down });
     if (hit.fighter && hit.zone && !world.mirror && !arrow.def.lure) {
       hurt(world, hit.fighter, by, hit.zone, hit.side, damage, emit);
+    }
+    if (!arrow.def.lure) {
+      shootCars(world, by, ray, hit.t, damage, emit);
     }
     explode(world, by, arrow, hit, emit);
   }

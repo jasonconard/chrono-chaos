@@ -1,0 +1,31 @@
+{
+  "kind": "generate",
+  "title": "auto-epave",
+  "original_idea": "",
+  "audio_type": "sfx",
+  "prompt": "",
+  "prompt_used": "TrackType: SFX, burnt out car wreck smouldering, quiet steady crackling, occasional ticks of cooling metal, small embers, hot metal, outdoor, close, very quiet, dry.",
+  "sound_fields": {
+    "source": "burnt out car wreck smouldering",
+    "action": "quiet steady crackling, occasional ticks of cooling metal",
+    "material": "small embers, hot metal",
+    "space": "outdoor, close, very quiet, dry"
+  },
+  "bpm": null,
+  "seconds": 7.0,
+  "negative_prompt": null,
+  "cfg": 1.0,
+  "steps": 8,
+  "variations": 3,
+  "seed": 151,
+  "candidate": 1,
+  "file": "auto-epave_v1.wav",
+  "sample_rate": 44100,
+  "bit_depth": 24,
+  "created": "2027-01-01T23:38:30",
+  "backend": "sa3-mlx",
+  "model": "sm-sfx + same-s",
+  "peak_dbfs": -13.6,
+  "raw_peak_dbfs": -13.6,
+  "ceiling_gain_db": 0.0
+}

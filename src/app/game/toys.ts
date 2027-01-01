@@ -19,8 +19,6 @@ const ANSWERS: Readonly<Record<string, Answer>> = {
   tambour: { sound: "drum", rest: 0.7 },
   distributeurs: { sound: "coins", rest: 1.4 },
   caisse: { sound: "coins", rest: 1.4 },
-  camionnette: { sound: "honk", rest: 1.8 },
-  taxi: { sound: "honk", rest: 1.8 },
   bornes: { sound: "arcade", rest: 1.2 },
   danse: { sound: "arcade", rest: 1.2 },
 };

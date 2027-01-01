@@ -37,6 +37,7 @@ import type { Decor } from "./decor";
 import { CAT_PARTS, type CatPart, CatsShow } from "./cats-show";
 import { KettleView } from "./kettle-view";
 import { Swarm } from "./swarm";
+import { shadeUnder } from "./cars-view";
 import { type Fate, Glows, type Lamp, Steam, shade, swell } from "./neon";
 import { night, redden } from "./night";
 import { type Omen, currentAt } from "./omen";
@@ -51,6 +52,10 @@ const TONES: Record<Tone, string> = {
   ...{ red: "#ff4a36", pink: "#ff5ab4", blue: "#4a8cff", cyan: "#4ae4ff" },
   ...{ green: "#5dff98", gold: "#ffb860", pale: "#dcecff" },
 };
+/** Ce qui éclaire le quartier, pour ce que le jeu y pose lui-même */
+export const KARAOKE_LAMPS: readonly Lamp[] = LIGHTS.map(
+  ({ at, size, tone }) => ({ at, size, tint: TONES[tone] }),
+);
 /** La planche (px) ; les façades vues par les flaques, et les images des écrans (atlas.py) */
 const SHEET = { wide: 1024, high: 2048 } as const;
 const STRIP = { wide: 448, high: 112, top: 1824 } as const;
@@ -165,7 +170,13 @@ export class KaraokeView implements Decor {
     screens.material = playing(map, this.page, dusk);
     this.train.add(train);
     this.train.visible = false;
-    this.root.add(...parts, far, screens, this.train, shade(KARAOKE.blocks));
+    this.root.add(
+      ...parts,
+      far,
+      screens,
+      this.train,
+      shade(shadeUnder(KARAOKE.blocks, KARAOKE.cars)),
+    );
     monster.receiveShadow = true;
     this.kettle = new KettleView(monster, KARAOKE.kettle!);
     this.root.add(this.kettle.root);

@@ -1,3 +1,4 @@
+import type { CarSpot } from "./cars";
 import type { WardSpot } from "./wards";
 import type { KettleSpot } from "./kettle";
 import type { Perch } from "./cats";
@@ -168,6 +169,8 @@ export interface Room {
   readonly doors?: readonly DoorSpot[];
   /** Boutons, portes, plateformes, téléporteurs, tremplins (works.ts) */
   readonly works?: WorksSpec;
+  /** Les voitures, qui explosent quand on tire sur le moteur (cars.ts) */
+  readonly cars?: readonly CarSpot[];
   /** Un monstre plein de vapeur, qu'un tir réveille (kettle.ts) */
   readonly kettle?: KettleSpot;
   /** Un lustre qu'un tir fait tomber : sa place, le sol dessous et sa taille */

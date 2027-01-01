@@ -6,6 +6,7 @@ import { explode } from "./blast";
 import { Arrow, Dart, damageOf, loose } from "./arrows";
 import type { Fighter } from "./fighter";
 import { revive } from "./fighter";
+import { applyCar, packCar, shootCars } from "./cars";
 import { snap, tryChain } from "./chandelier";
 import { annoy, tryKettle } from "./kettle";
 import { free, spring, tryPulley } from "./trap";
@@ -228,6 +229,10 @@ export function claimShot(
     shootProps(world, by, { ...eye, ...way }, length, emit);
     provoke(world, by, { ...eye, ...way }, length, emit);
     shootMines(world, { ...eye, ...way }, length, emit);
+    if (!def.melee) {
+      const force = damageAt(def, length) * heft(def, weapon.power);
+      shootCars(world, by, { ...eye, ...way }, length, force, emit);
+    }
   } else {
     tryChain(world, by, eye, def.range, emit);
     tryKettle(world, by, eye, def.range, emit);
@@ -491,6 +496,8 @@ export function packEvent(world: World, event: WorldEvent): WireEvent | null {
       const where = [...wall, nx, ny, nz].map(round);
       return ["mine", event.by.id, event.at, where];
     }
+    case "engine":
+      return packCar(event);
     case "boom":
       return ["boom", event.by.id, event.at];
     case "shatter":
@@ -662,6 +669,8 @@ export function applyEvent(
       }
       return event;
     }
+    case "engine":
+      return applyCar(world, who, b, c, tell);
     case "boom": {
       let event: WorldEvent | null = null;
       if (isNumber(b)) {
@@ -737,6 +746,7 @@ export const concerns = (wire: WireEvent, id: number): boolean =>
   wire[0] === "drop" ||
   wire[0] === "mine" ||
   wire[0] === "boom" ||
+  wire[0] === "engine" ||
   wire[0] === "door" ||
   wire[0] === "seal" ||
   wire[0] === "lapse" ||

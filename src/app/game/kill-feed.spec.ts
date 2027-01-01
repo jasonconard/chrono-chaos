@@ -1,5 +1,6 @@
 import { ARMS } from "../sim/armory";
 import { give } from "../sim/arsenal";
+import { CAR } from "../sim/cars";
 import type { Fighter } from "../sim/fighter";
 import { ROOM } from "../sim/room";
 import { type WorldEvent, createWorld } from "../sim/world";
@@ -75,6 +76,15 @@ describe("qui a eu qui", () => {
     feed.update(0.01);
     feed.hear(hurt(b, a));
     expect(text()).toContain("en gruyère");
+  });
+
+  it("sait quand c'est une voiture qui a sauté", () => {
+    const { feed, a, b, hurt, text } = setup();
+    feed.hear({ type: "burst", by: a, def: CAR.def, x: 0, y: 0, z: 0 });
+    feed.hear(hurt(b, a));
+    expect(text()).toBe(`${a.name} a garé ${b.name} trop près du moteur`);
+    feed.hear(hurt(a, a));
+    expect(text()).toBe(`${a.name} a fait le plein… de trop près`);
   });
 
   it("met les prénoms à la couleur de leur camp, en équipe seulement", () => {

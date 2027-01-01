@@ -61,6 +61,16 @@ const CASTS = [
   "lass",
 ];
 
+/** Les voitures : prise et durée (s) ; quatre balles dans la tôle, puis le reste */
+const DENTS = [1, 2, 3, 4].map((n) => [`mac/auto-tole_v${n}`, 0.5]);
+const CARS = {
+  steam: ["mac/auto-vapeur_v1", 3.8],
+  kindle: ["mac/auto-feu_v1", 2.3],
+  blast: ["mac/auto-explosion_v1", 3.3],
+  scrap: ["mac/auto-debris_v1", 2.1],
+  embers: ["mac/auto-epave_v1", 5.2],
+};
+
 /** Les voix des morts-vivants (tools/make-groans.mjs), choisies à l'écoute */
 const GROANS = {
   suaire: { rale: "rale-3", gag: "gag" },
@@ -191,6 +201,11 @@ const groans = Object.fromEntries(
   ]),
 );
 
+const dents = DENTS.map(([name, to]) => add(name, [0, to]));
+const cars = Object.fromEntries(
+  Object.entries(CARS).map(([key, [name, to]]) => [key, add(name, [0, to])]),
+);
+
 const input = Buffer.concat(pcm.map((part) => Buffer.from(part.buffer)));
 const done = spawnSync(
   "ffmpeg",
@@ -241,6 +256,11 @@ interface Groan {
 
 /** Les morts-vivants : un râle, un gag, et un cri avant d'attaquer */
 export const GROANS = ${JSON.stringify(groans)} as const satisfies Record<string, Groan>;
+
+/** Une balle dans la tôle, puis une voiture qui fume, brûle, explose et refroidit */
+export const DENTS = ${JSON.stringify(dents)} as const satisfies readonly Clip[];
+
+export const CARS = ${JSON.stringify(cars)} as const satisfies Record<string, Clip>;
 `,
 );
 console.log(`${at.toFixed(1)} s de sons`);

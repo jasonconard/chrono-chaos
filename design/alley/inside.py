@@ -83,7 +83,7 @@ def laundry():
     cornice(-31.6,-18.4,5.4,15.6,CE,'green'); wall_sign('calendar',('z',15.6,-1),-24.9,-24.0 if 0 else -24.1,1.3,2.35,.02,None); wall_sign('laund2',('z',15.6,-1),-23.2,-21.2,1.75,2.4 if 0 else 2.37,.03)
     g.lathe((-29.9 if 0 else -31.2,CE-.35,6.2),[(.12,0),(.12,9.4)],'tin',8,'z'); g.lathe((-31.2,1.3,8.8),[(.1,0),(.1,1.8)],'tin',7)
 def garage():
-    lo,hi=own(10.1,.45,-15.4); truck(11.25,.45-.0+.0,-13.3,90,4.2,'black','red','brown',None,.9) if 0 else truck(11.25,0,-13.3,-90,4.6,'black','brown','red')
+    own(10.35,.45,-15.6); own(10.45,.45,-12.1); E['ghost'](truck,11.25,0,-13.3,-90,4.6,'black','brown','red')   # (le camion est pose par le jeu)
     for x in(10.1,12.1): g.box((x+.02,0,-15.6),(x+.28 if x<11 else x+.3,.05,-11.0),'iron','B')
     for x in(10.36,12.14): g.box((x-.04,-.02,-17.6),(x+.04,.03,-9.0),'gold','B') ; 
     [g.box((10.42,PIT+.5,z),(10.5,PIT+.9,z+.5),'red') for z in(-14.8,) for PIT in(-1.5,)]; g.lathe((11.8,-1.5,-12.0),[(.2,0),(.22,.18)],'tin',8,cap='black'); lit((1.4,.9,.5),lambda:ball((10.56,-.45,-15.0),.07,'bulb',6))

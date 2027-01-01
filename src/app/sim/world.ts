@@ -32,6 +32,14 @@ import {
   stepChandelier,
   tryChain,
 } from "./chandelier";
+import {
+  type Car,
+  type CarEvent,
+  createCars,
+  mendCars,
+  shootCars,
+  stepCars,
+} from "./cars";
 import { Kettle, calm, createKettle, stepKettle, tryKettle } from "./kettle";
 import { larsen } from "./larsen";
 import { runClocks, settle } from "./countdown";
@@ -296,6 +304,7 @@ export interface World {
   /** Le lustre du château ; nul ailleurs */
   readonly chandelier: Chandelier | null;
   readonly kettle: Kettle | null;
+  readonly cars: readonly Car[];
   readonly panes: readonly Pane[];
   readonly doors: readonly Door[];
   readonly props: readonly Prop[];
@@ -484,6 +493,7 @@ export type WorldEvent =
   /** Compte à rebours : son temps est écoulé, il tombe pour de bon */
   | { type: "expire"; who: Fighter }
   | QuestEvent
+  | CarEvent
   | CatEvent
   | HordeEvent
   | WardEvent
@@ -685,6 +695,7 @@ export function createWorld(arena: Room, options: WorldOptions = {}): World {
         : [],
     chandelier: createChandelier(room),
     kettle: createKettle(room),
+    cars: createCars(room),
     panes: createPanes(room.panes),
     doors: createDoors(room.doors),
     props,
@@ -805,6 +816,7 @@ export function restart(world: World): void {
   resetDoors(world.doors);
   resetTrap(world.trap);
   calm(world.kettle);
+  mendCars(world.cars);
   resetWorks(world.works);
   world.dread.rest = 0;
   mendProps(world.props);
@@ -910,6 +922,7 @@ export function stepWorld(
   stepHazards(world, dt, emit);
   stepChandelier(world, dt, emit);
   stepKettle(world, dt, emit);
+  stepCars(world, dt, emit);
   stepDoors(world.doors, dt);
   hideSecrets(world, dt, emit);
   stepTrap(world, dt, emit);
@@ -1260,6 +1273,9 @@ function shoot(world: World, by: Fighter, emit: Emit): void {
   shootProps(world, by, sight, hit?.t ?? def.range, emit);
   provoke(world, by, sight, hit?.t ?? def.range, emit);
   shootMines(world, sight, hit?.t ?? def.range, emit);
+  if (hit && !def.melee) {
+    shootCars(world, by, sight, hit.t, damage, emit);
+  }
   gush(world, by, emit);
   plant(world, def, sight, hit);
   if (hit?.fighter && hit.zone && !world.mirror) {

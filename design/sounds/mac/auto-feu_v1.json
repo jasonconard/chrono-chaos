@@ -1,0 +1,31 @@
+{
+  "kind": "generate",
+  "title": "auto-feu",
+  "original_idea": "",
+  "audio_type": "sfx",
+  "prompt": "",
+  "prompt_used": "TrackType: SFX, gasoline catching fire under a car hood, sudden deep whoomph of ignition, then flames roaring and growing stronger, crackling, airy low fire roar, popping plastic and metal, outdoor, close, dry.",
+  "sound_fields": {
+    "source": "gasoline catching fire under a car hood",
+    "action": "sudden deep whoomph of ignition, then flames roaring and growing stronger, crackling",
+    "material": "airy low fire roar, popping plastic and metal",
+    "space": "outdoor, close, dry"
+  },
+  "bpm": null,
+  "seconds": 3.0,
+  "negative_prompt": null,
+  "cfg": 1.0,
+  "steps": 8,
+  "variations": 3,
+  "seed": 121,
+  "candidate": 1,
+  "file": "auto-feu_v1.wav",
+  "sample_rate": 44100,
+  "bit_depth": 24,
+  "created": "2027-01-01T23:38:21",
+  "backend": "sa3-mlx",
+  "model": "sm-sfx + same-s",
+  "peak_dbfs": -1.0,
+  "raw_peak_dbfs": 1.06,
+  "ceiling_gain_db": -2.06
+}

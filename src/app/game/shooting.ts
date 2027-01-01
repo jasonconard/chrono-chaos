@@ -14,7 +14,12 @@ import { ArcView } from "../render/arc-view";
 import { Arsenal } from "../render/arsenal";
 import { ArrowsView } from "../render/arrows-view";
 import { BombsView } from "../render/bombs-view";
-import { AlleyView } from "../render/alley-view";
+import { ALLEY_LAMPS, AlleyView } from "../render/alley-view";
+import { CarsView } from "../render/cars-view";
+import { Flames } from "../render/flames";
+import { PlumeView } from "../render/plume-view";
+import { CAR } from "../sim/cars";
+import { CarsShow } from "./cars-show";
 import { CastleView } from "../render/castle-view";
 import type { Decor } from "../render/decor";
 import { craftScenery, tuneOf } from "../audio/craft-scenery";
@@ -29,7 +34,7 @@ import { disposeTree } from "../render/dispose";
 import { Effects } from "../render/effects";
 import { bloodOf } from "../render/blood";
 import { FinaleView } from "../render/finale-view";
-import { KaraokeView } from "../render/karaoke-view";
+import { KARAOKE_LAMPS, KaraokeView } from "../render/karaoke-view";
 import { CALM, OmenDrift } from "../render/omen";
 import { DoorsView } from "../render/doors-view";
 import { SlidingView } from "../render/sliding-view";
@@ -146,6 +151,10 @@ const RAY_FROM = new Vector3(0.42, -0.46, -1.8);
 const UNDER_LENS = new Vector3(0.05, -0.16, -0.35);
 /** Un coup armé au moins autant s'entend comme un coup fort */
 const HEAVY = 0.6;
+
+/** Les lampes d'une carte, pour éclairer ce que le jeu y pose */
+const lampsOf = ({ id }: World["room"]) =>
+  id === "alley" ? ALLEY_LAMPS : id === "karaoke" ? KARAOKE_LAMPS : [];
 
 /** Le décor de cette arène ; aucun à l'entraînement */
 function dress({ room, siege }: World): Promise<Decor> | null {
@@ -303,6 +312,12 @@ export class Shooting {
   private readonly extras: ExtrasShow | null;
   private readonly props: PropsView;
   private readonly hazards: HazardsView;
+  /** Nuls dans une arène sans voitures */
+  private cars: CarsView | null = null;
+  private readonly garage: CarsShow | null;
+  private readonly pyre: Flames | null;
+  private readonly plume: PlumeView | null;
+  private warmed = false;
   private readonly spot = new Vector3();
   private drawn = 0;
   private paused = false;
@@ -518,6 +533,17 @@ export class Shooting {
       ...([world.fires, world.clouds, world.mines, arsenal] as const),
     );
     stage.scene.add(this.hazards.root);
+    this.garage = world.cars.length
+      ? new CarsShow(world.cars, {
+          hear: (at, sound, loud, reach) => this.at(at, sound, loud, reach),
+          smoke: (at, pale) => this.plume?.puff(at, pale),
+        })
+      : null;
+    this.pyre = this.garage && new Flames(this.garage.flames);
+    this.plume = this.garage && new PlumeView();
+    if (this.pyre && this.plume) {
+      stage.scene.add(this.pyre.root, this.plume.mesh);
+    }
     this.bombs = new BombsView(world.arrows, arsenal, (at) =>
       this.effects.trail(at),
     );
@@ -574,23 +600,31 @@ export class Shooting {
 
   static async load(stage: Stage, world: World): Promise<Shooting> {
     const arsenal = await Arsenal.load("assets/weapons/arsenal.glb");
-    const [hands, targets, decor, troupe, extras, wards] = await Promise.all([
-      styleOf(world.me).then((style) =>
-        HandsView.load("assets/weapons", arsenal, style),
-      ),
-      TargetsView.load(
-        "assets/props/target.glb",
-        world.drill ? [] : world.targets,
-      ),
-      dress(world),
-      Troupe.load(stage, world, arsenal),
-      extrasFor(craftOf(world.room)?.plan),
-      world.wards && WardsView.load("assets/karaoke/ofuda.png", world.wards),
-    ]);
+    const { cars, room } = world;
+    const [hands, targets, decor, troupe, extras, wards, parked] =
+      await Promise.all([
+        styleOf(world.me).then((style) =>
+          HandsView.load("assets/weapons", arsenal, style),
+        ),
+        TargetsView.load(
+          "assets/props/target.glb",
+          world.drill ? [] : world.targets,
+        ),
+        dress(world),
+        Troupe.load(stage, world, arsenal),
+        extrasFor(craftOf(world.room)?.plan),
+        world.wards && WardsView.load("assets/karaoke/ofuda.png", world.wards),
+        cars.length > 0 &&
+          CarsView.load("assets/vehicles", cars, lampsOf(room), room.blocks),
+      ]);
     const made = new Shooting(
       ...([stage, world, hands, arsenal] as const),
       ...([targets, decor, troupe, extras] as const),
     );
+    if (parked) {
+      made.cars = parked;
+      stage.scene.add(parked.root);
+    }
     if (wards) {
       made.wards = wards;
       stage.scene.add(wards.root);
@@ -682,8 +716,10 @@ export class Shooting {
         return this.loaded(event.by);
       case "bounce":
         return this.bounce(event);
+      case "engine":
+        return this.garage?.on(event);
       case "burst":
-        return this.boom(event);
+        return this.boom(event, event.def === CAR.def);
       case "ignite":
         return this.at(this.world.fires[event.at]!, "flame", 1.4);
       case "larsen":
@@ -845,6 +881,7 @@ export class Shooting {
     this.extras?.update(dt, this.stage.camera);
     this.props.update(dt);
     this.hazards.update(dt, this.stage.camera);
+    this.scorch(dt);
     const peril = perilOf({ alive: me.alive, health: vigour(me) });
     this.sounds.breathe(voiceIn(me), this.world.match?.over ? 0 : peril);
     this.mutter(dt);
@@ -1158,6 +1195,11 @@ export class Shooting {
     this.targets.dispose();
     this.troupe.dispose();
     this.hazards.dispose();
+    this.cars?.dispose();
+    if (this.pyre && this.plume) {
+      disposeTree(this.pyre.root);
+      disposeTree(this.plume.mesh);
+    }
     this.arsenal.dispose();
   }
 
@@ -1204,9 +1246,34 @@ export class Shooting {
     }
   }
 
-  private boom({ x, y, z }: { x: number; y: number; z: number }): void {
+  /** Les voitures : ce qui brûle, ce qui fume, et la tôle de leur état */
+  private scorch(dt: number): void {
+    const { cars, garage, pyre } = this;
+    if (!cars || !garage || !pyre) {
+      return;
+    }
+    cars.update();
+    garage.update(dt);
+    this.plume?.update(dt, this.stage.camera);
+    // (dessinées une fois au chargement, pour que leurs programmes soient prêts)
+    pyre.root.visible = garage.lit || !this.warmed;
+    this.warmed = true;
+    if (pyre.root.visible) {
+      pyre.update(this.stage.camera, (i) =>
+        garage.flames[i]!.size > 0 ? 0 : null,
+      );
+    }
+  }
+
+  /** `car` : une voiture, qui a son propre bruit */
+  private boom(
+    { x, y, z }: { x: number; y: number; z: number },
+    car = false,
+  ): void {
     this.effects.blast(x, y, z);
-    this.at({ x, z }, "blast", 1.6);
+    if (!car) {
+      this.at({ x, z }, "blast", 1.6);
+    }
     this.extras?.blast({ x, y, z });
     const deep = depthAt(this.world.room, x, y, z);
     if (deep > 0) {
@@ -1314,6 +1381,7 @@ export class Shooting {
     this.land(hit, down, mine, !melee && !sticks(by.weapon.def));
     this.reactions?.hit(lens ?? eyeOf(by.body, { x: 0, y: 0, z: 0 }), hit);
     this.toys?.hit(hit);
+    this.garage?.hit(hit);
     if (!hit.target && mine && hit.fighter && !good) {
       this.haptics.play("shot");
     }
@@ -1473,6 +1541,7 @@ export class Shooting {
     this.land(hit, down, mine);
     this.reactions?.hit(null, hit);
     this.toys?.hit(hit);
+    this.garage?.hit(hit);
     if (blast) {
       this.extras?.blast(hit);
     } else {

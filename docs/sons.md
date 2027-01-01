@@ -58,6 +58,7 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | Autres bruitages du jeu | Calculés dans `src/app/audio/sounds.ts` | À nous |
 | Sons des menus | Calculés dans `src/app/audio/ui-sounds.ts` | À nous |
 | Corbeau, brouhaha du saloon, explosion, souffle des hommes virils (`design/sounds/mac/`) | Audio Studio 1.3.1, Stable Audio 3 `sm-sfx`, 23 décembre 2026 | Stability AI Community License : usage commercial permis sous 1 M$ de revenus annuels |
+| Voitures : quatre balles dans la tôle, vapeur, feu, explosion, débris, épave (`design/sounds/mac/auto-*`) | Audio Studio 1.3.1, Stable Audio 3 `sm-sfx`, 1er janvier 2027 | Stability AI Community License |
 
 Pour chaque son de Freesound gardé, ajouter une ligne : fichier, titre, auteur, lien, licence, date.
 

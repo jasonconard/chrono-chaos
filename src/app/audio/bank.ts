@@ -255,3 +255,19 @@ export const GROANS = {
     pas3: [171.4144, 0.38],
   },
 } as const satisfies Record<string, Groan>;
+
+/** Une balle dans la tôle, puis une voiture qui fume, brûle, explose et refroidit */
+export const DENTS = [
+  [171.9144, 0.5],
+  [172.5344, 0.5],
+  [173.1544, 0.5],
+  [173.7744, 0.5],
+] as const satisfies readonly Clip[];
+
+export const CARS = {
+  steam: [174.3944, 3.8],
+  kindle: [178.3144, 2.3],
+  blast: [180.7344, 3.3],
+  scrap: [184.1544, 2.1],
+  embers: [186.3744, 5.2],
+} as const satisfies Record<string, Clip>;

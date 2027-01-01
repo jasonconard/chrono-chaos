@@ -1,0 +1,31 @@
+{
+  "kind": "generate",
+  "title": "auto-debris",
+  "original_idea": "",
+  "audio_type": "sfx",
+  "prompt": "",
+  "prompt_used": "TrackType: SFX, car hood and hubcap falling onto asphalt, heavy clang, bounce, then a hubcap rolling and wobbling to a stop, bent sheet metal, chrome disc, outdoor street, close, dry.",
+  "sound_fields": {
+    "source": "car hood and hubcap falling onto asphalt",
+    "action": "heavy clang, bounce, then a hubcap rolling and wobbling to a stop",
+    "material": "bent sheet metal, chrome disc",
+    "space": "outdoor street, close, dry"
+  },
+  "bpm": null,
+  "seconds": 3.0,
+  "negative_prompt": null,
+  "cfg": 1.0,
+  "steps": 8,
+  "variations": 3,
+  "seed": 141,
+  "candidate": 1,
+  "file": "auto-debris_v1.wav",
+  "sample_rate": 44100,
+  "bit_depth": 24,
+  "created": "2027-01-01T23:38:27",
+  "backend": "sa3-mlx",
+  "model": "sm-sfx + same-s",
+  "peak_dbfs": -4.48,
+  "raw_peak_dbfs": -4.48,
+  "ceiling_gain_db": 0.0
+}

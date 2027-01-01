@@ -32,7 +32,7 @@ for b in BLOCKS:
 SKIN=len(g.f)
 # ---- les meubles, chacun dans sa boite
 seen=defaultdict(int)
-for f in DATA['fittings']: arrange(g,f,seen[f['piece']]) if f['piece']!='rocking-chair' else None; seen[f['piece']]+=1
+for f in DATA['fittings']: arrange(g,f,seen[f['piece']]) if f['piece'] not in('rocking-chair','voiture') else None; seen[f['piece']]+=1
 pieces.interior(g); pieces.below(g); pieces.yard(g); print('modele',len(g.f),'faces en',round(time.time()-T0),'s')
 FAR=Part(); pieces.far_ground(FAR)
 # ---- ce que le jeu fait bouger

@@ -1,4 +1,5 @@
 import type { Fighter } from "../sim/fighter";
+import { CAR } from "../sim/cars";
 import { sided } from "../sim/quests";
 import { allied } from "../sim/score";
 import { seated } from "../sim/screens";
@@ -24,7 +25,7 @@ export class KillFeed {
   private count = 0;
   private last = "";
   /** Ce qui vient d'exploser, le temps d'en compter les victimes */
-  private boom: Extract<WorldEvent, { type: "boom" }> | null = null;
+  private boom: Extract<WorldEvent, { type: "boom" | "burst" }> | null = null;
 
   constructor(
     private readonly world: World,
@@ -32,7 +33,11 @@ export class KillFeed {
   ) {}
 
   hear(event: WorldEvent): void {
-    if (event.type === "boom") {
+    // (une voiture : rien ne l'a lancée)
+    if (
+      event.type === "boom" ||
+      (event.type === "burst" && event.def === CAR.def)
+    ) {
       this.boom = event;
     }
     const tale = this.taleOf(event);
@@ -104,7 +109,8 @@ export class KillFeed {
     }
     const boom = this.boom?.by === by ? this.boom.def : null;
     if (by === who) {
-      const kind = burn ? "flames" : boom ? "bomb" : "self";
+      const car = boom === CAR.def;
+      const kind = burn ? "flames" : car ? "car" : boom ? "bomb" : "self";
       return { who, by: null, kind };
     }
     const kind = allied(by, who)
@@ -116,7 +122,9 @@ export class KillFeed {
             ? "steam"
             : "fire"
           : boom
-            ? KINDS[boom.id]
+            ? boom === CAR.def
+              ? "car"
+              : KINDS[boom.id]
             : by.feral || by.sick
               ? "claw"
               : seated(this.world, by)

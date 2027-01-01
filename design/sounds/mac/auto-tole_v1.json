@@ -1,0 +1,31 @@
+{
+  "kind": "generate",
+  "title": "auto-tole",
+  "original_idea": "",
+  "audio_type": "sfx",
+  "prompt": "",
+  "prompt_used": "TrackType: SFX, bullet hitting a car door panel, single sharp impact, short dull metallic punch, quick decay, thin hollow sheet metal, no ringing, no whistle, outdoor, close-up, dry.",
+  "sound_fields": {
+    "source": "bullet hitting a car door panel",
+    "action": "single sharp impact, short dull metallic punch, quick decay",
+    "material": "thin hollow sheet metal, no ringing, no whistle",
+    "space": "outdoor, close-up, dry"
+  },
+  "bpm": null,
+  "seconds": 1.0,
+  "negative_prompt": null,
+  "cfg": 1.0,
+  "steps": 8,
+  "variations": 4,
+  "seed": 101,
+  "candidate": 1,
+  "file": "auto-tole_v1.wav",
+  "sample_rate": 44100,
+  "bit_depth": 24,
+  "created": "2027-01-01T23:38:16",
+  "backend": "sa3-mlx",
+  "model": "sm-sfx + same-s",
+  "peak_dbfs": -3.35,
+  "raw_peak_dbfs": -3.35,
+  "ceiling_gain_db": 0.0
+}

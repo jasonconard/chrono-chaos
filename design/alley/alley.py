@@ -170,7 +170,11 @@ for b in BLOCKS:
         continue
     with thing(None,None,'rue',solid=True) as e: e[0],e[1],e[4]=crate(b,i)
     i+=1
-# ---- les voitures
+# ---- les voitures : le jeu les pose lui-meme (design/vehicles, src/app/sim/cars.ts). Ces deux modeles restent pour l'editeur de cartes
+def ghost(draw,*a):
+    """dessine puis efface, sauf pour l'editeur : le tirage au sort, et donc le reste de la rue, ne bougent pas"""
+    n={k:len(v) for k,v in vars(g).items() if isinstance(v,list)}; draw(*a)
+    if 'pieces' not in sys.argv: [v.__delitem__(slice(n[k],None)) for k,v in vars(g).items() if k in n]
 PAINT=iter([('black','cream'),('red','black'),('blue','black'),('green','cream'),('cream','brown'),('purple','black'),('black','red'),('brown','cream'),('blue','cream'),('red','cream'),('green','black')]); cars=0
 def wheel(x,y,z,r=.36,w=.2):
     sg=1 if z>0 else -1; g.lathe((x,y,z-w/2),[(r*.6,0),(r*.92,0),(r,w*.25),(r,w*.75),(r*.92,w),(r*.6,w)],'rubber',12,'z',caps=(1,1),cap='cream'); g.lathe((x,y,z+(w/2 if sg>0 else -w/2-.05)),[(r*.3,0),(r*.22,.05)] if sg>0 else [(r*.22,0),(r*.3,.05)],'chrome',7,'z')
@@ -199,10 +203,11 @@ for b in BLOCKS:
         lo,hi=b['min'],b['max']; long='x' if hi[0]-lo[0]>3 else 'z'; cx,cz=(lo[0]+hi[0])/2,(lo[2]+hi[2])/2
         cab=[c for c in BLOCKS if abs(c['min'][1]-.95)<.01 and abs(c['max'][1]-1.65)<.01 and lo[0]-.1<(c['min'][0]+c['max'][0])/2<hi[0]+.1 and lo[2]-.1<(c['min'][2]+c['max'][2])/2<hi[2]+.1][0]; body=[c for c in BLOCKS if not c.get('open') and c['max']==hi and abs(c['min'][1]-.2)<.01][0]; SKIP|={id(cab),id(body)}
         off=(cab['min'][0]+cab['max'][0])/2-cx if long=='x' else (cab['min'][2]+cab['max'][2])/2-cz; turn=(0 if off<0 else 180) if long=='x' else (-90 if off<0 else 90)
-        p,t=next(PAINT); auto(cx,0 if -20<cz<-7 and cx>8.5 else D,cz,turn,p,t,f'plate{cars%3+1}'); cars+=1
+        p,t=next(PAINT); ghost(auto,cx,0 if -20<cz<-7 and cx>8.5 else D,cz,turn,p,t,f'plate{cars%3+1}')
+        cars+=1
 print(cars,'voitures')
 # le camion de lait, en travers de la rue
-b=[b for b in BLOCKS if at(b)==(-13.2,.35,-1.2)][0]; SKIP.add(id(b))
+own(-13.1,.35,-1.1); own(-9.2,.35,-1.1)
 @made('camion','Camion de livraison','rue',True,lambda *a:a[3])
 def truck(x,y,z,turn,L,side,cab,box,name=None,k_=1):
     g.at(x,y,z,turn,k_); h=L/2; g.box((-h,.5,-.7),(h,.66,.7),'iron'); g.box((-h,.66,-1.02),(h-1.75,2.55,1.02),box); g.box((-h-.03,2.5,-1.06),(h-1.72,2.6,1.06),side)
@@ -211,7 +216,7 @@ def truck(x,y,z,turn,L,side,cab,box,name=None,k_=1):
         [wheel(a,.4,sg*.86,.4,.24) for a in(h-.7,-h+.95)]; prism([(h-1.65,1.38),(h-1.05,1.38),(h-1.15,1.85),(h-1.65,1.85)],sg*.905-.006,sg*.905+.006,'glass'); g.box((h-1.2,.82,min(sg*.5,sg*1.0)),(h-.15,.88,max(sg*.5,sg*1.0)),side); g.lathe((h-.2,1.05,sg*.66),[(.04,-.16),(.13,0),(.13,.08)],'chrome',8,'x'); g.lathe((h-.12,1.05,sg*.66),[(.11,0),(.01,.02)],'bulb',8,'x')
         if name: q=((-h+.3,1.0,sg*1.03),(h-2.05,1.0,sg*1.03),(h-2.05,1.0+(L-2.35)*.375,sg*1.03),(-h+.3,1.0+(L-2.35)*.375,sg*1.03)); g.sign(*(q if sg>0 else (q[1],q[0],q[3],q[2])),name)
     g.quad((-h-.01,.75,-.9),(-h-.01,.75,.9),(-h-.01,2.4,.9),(-h-.01,2.4,-.9),'dark'); g.box((-h-.04,.75,-.02),(-h-.01,2.4,.02),'steel'); g.bar((h+.04,.5,-.9),(h+.04,.5,.9),.04,'chrome'); g.home()
-truck(-10.5,D,-.1,0,5.3,'blue','blue','white','milk')
+ghost(truck,-10.5,D,-.1,0,5.3,'blue','blue','white','milk')
 with thing('bidons','Bidons de lait','rue',solid=True): [g.lathe((x,D,z),[(.12,0),(.13,.2),(.07,.27),(.07,.31),(.09,.33)],'steel',8) for x,z in((-13.55,-.6),(-13.5,.1),(-13.9,.35))]
 g.at(-14.15,D+.17,-.5,20); g.T=g.T@Matrix.Rotation(pi/2,4,'Z'); g.lathe((0,0,0),[(.17,0),(.18,.4),(.1,.5),(.13,.6)],'steel',8); g.home(); blob(-15.1,-.9,.8,'white',D+.012,seed=4)
 # ---- balustrades, escaliers de fer

@@ -1,3 +1,4 @@
+import { carAt } from "./cars";
 import type { PaneSpot } from "./glass";
 import { FITTINGS } from "./manor-fittings";
 import { Masonry } from "./masonry";
@@ -238,6 +239,7 @@ const at = (x: number, y: number, z: number) => ({ x, y, z });
 /** La Villa Sépulcre : un manoir et sa cour, un labo dessous, une nuit d'orage */
 export const MANOR: Room = {
   id: "manor",
+  cars: [carAt("finned", -8.1, 0, 19.6, "x+", [2.46, 1, 1.41], [0.9, 1])],
   climb: 0.4,
   // (des balcons et de la galerie, on saute)
   leap: 4.2,

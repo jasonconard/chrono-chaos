@@ -1,3 +1,4 @@
+import { type CarModel, type CarSpot, carAt } from "./cars";
 import type { PaneSpot } from "./glass";
 import {
   CATS,
@@ -295,22 +296,39 @@ m.carve([-9.2, R, -5.4], [-7.6, R + RAIL, -5])
   .bars([-9.3, R, -5], [-9.2, R + RAIL, 5])
   .bars([-7.6, R, -5], [-7.5, R + RAIL, 5]);
 
-// ---- les abris de la rue. Un taxi : le capot protège accroupi, la cabine debout
-const taxi = (x: number, z: number): void => {
+// ---- les abris de la rue : les voitures. Le capot protège accroupi, la cabine debout
+const cars: CarSpot[] = [];
+type Slice = readonly [from: number, to: number, high: number];
+/** `parts` : chaque morceau, de l'arrière à l'avant, et sa hauteur ; le capot d'abord */
+function park(
+  model: CarModel,
+  x: number,
+  z: number,
+  wide: number,
+  ...parts: readonly Slice[]
+): void {
   // (on roule à gauche : au nord, vers l'est)
-  const [front, back] = z > 0 ? [1.2, 1] : [1, 1.2];
-  north
-    .thing("taxi", "crate", [x - 2.2, D, z - 0.9], [x + 2.2, 0.85, z + 0.9])
-    .thing(
-      "cabine",
+  const way = z > 0 ? -1 : 1;
+  const long = Math.max(...parts.flatMap(([a, b]) => [-a, b]));
+  const tall = Math.max(...parts.map(([, , high]) => high));
+  const [hood] = parts;
+  const nose = way > 0 ? "x+" : "x-";
+  cars.push(
+    carAt(model, x, D, z, nose, [long, wide, tall], [hood![0], hood![2]]),
+  );
+  for (const [from, to, high] of parts) {
+    const [a, b] = way > 0 ? [from, to] : [-to, -from];
+    north.thing(
+      "voiture",
       "crate",
-      [x - front, 0.85, z - 0.85],
-      [x + back, 1.45, z + 0.85],
+      [x + a, D, z - wide],
+      [x + b, D + high, z + wide],
     );
-};
-taxi(-16, 1.6);
-taxi(15, -1.6);
-taxi(3.4, 1.7);
+  }
+}
+park("taxi_jp", -16, 1.6, 0.86, [1, 2.18, 1], [-2.18, 1, 1.76]);
+park("sport", 15, -1.6, 0.88, [0.7, 2.2, 0.82], [-2.2, 0.7, 1.2]);
+park("kei", 3.4, 1.7, 0.75, [0.95, 1.7, 1], [-1.7, 0.95, 1.76]);
 for (const lot of [north, south]) {
   lot
     // Distributeurs et bacs à fleurs
@@ -356,9 +374,17 @@ south
   .thing("nobori", "plank", [2.5, 0, -4.9], [2.85, 2.7, -4.1])
   .thing("menu", "plank", [-0.35, 0, -4.95], [0.15, 1.95, -4.05])
   .thing("menu", "plank", [-18.2, 0, -4.95], [-17.7, 1.95, -4.05]);
-// Une livraison en cours, qui coupe la vue ; le kiosque au bout, et le portique d'entrée
+park(
+  "keitruck",
+  -5.4,
+  -1.6,
+  0.78,
+  [0.55, 1.7, 1.75],
+  [-0.6, 0.55, 1.65],
+  [-1.7, -0.6, 1.25],
+);
+// Une livraison en cours, qui coupe la vue (le moteur est sous la cabine) ; le kiosque au bout, et le portique d'entrée
 north
-  .thing("camionnette", "plank", [-7.1, D, -2.4], [-3.7, 1.8, -0.8])
   .thing("kiosque", "plank", [22.4, 0, -4.95], [24.8, 2.42, -3.55])
   .thing("pilier", "rock", [-24.4, 0, -4.2], [-23.6, 5.2, -3.4])
   .board("portique", "red", [-24.3, 5.2, -4.2], [-23.7, 7.4, 4.2]);
@@ -416,6 +442,7 @@ const both = (...[x, y, z]: Point) => [at(x, y, z), at(-x, y, -z)];
  */
 export const KARAOKE: Room = {
   id: "karaoke",
+  cars,
   climb: 0.75,
   spawn: facing(-26.4, 0, 4),
   areas: [

@@ -1,0 +1,31 @@
+{
+  "kind": "generate",
+  "title": "auto-vapeur",
+  "original_idea": "",
+  "audio_type": "sfx",
+  "prompt": "",
+  "prompt_used": "TrackType: SFX, damaged car engine leaking steam from the radiator, continuous soft sputtering and bubbling, irregular rattle, breathy low steam, wet gurgle, loose metal parts, no whistle, outdoor, close, dry.",
+  "sound_fields": {
+    "source": "damaged car engine leaking steam from the radiator",
+    "action": "continuous soft sputtering and bubbling, irregular rattle",
+    "material": "breathy low steam, wet gurgle, loose metal parts, no whistle",
+    "space": "outdoor, close, dry"
+  },
+  "bpm": null,
+  "seconds": 5.0,
+  "negative_prompt": null,
+  "cfg": 1.0,
+  "steps": 8,
+  "variations": 3,
+  "seed": 111,
+  "candidate": 1,
+  "file": "auto-vapeur_v1.wav",
+  "sample_rate": 44100,
+  "bit_depth": 24,
+  "created": "2027-01-01T23:38:19",
+  "backend": "sa3-mlx",
+  "model": "sm-sfx + same-s",
+  "peak_dbfs": -13.38,
+  "raw_peak_dbfs": -13.38,
+  "ceiling_gain_db": 0.0
+}

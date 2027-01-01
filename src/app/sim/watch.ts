@@ -11,6 +11,7 @@ import {
   suspect,
   watch as look,
 } from "./guard";
+import { engineOf } from "./cars";
 import type { Fighter } from "./fighter";
 import type { Nav } from "./nav";
 import { createRng } from "./rng";
@@ -23,7 +24,7 @@ import type { World, WorldEvent } from "./world";
 /** Ce qui s'entend, et d'où (m) */
 export const NOISES = {
   ...{ door: 7, smash: 10, thrown: 10, bell: 14, landing: 8, splash: 8 },
-  ...{ shot: 45, hush: 6 },
+  ...{ shot: 45, hush: 6, wreck: 60 },
   /** Plus bas, une chute ne s'entend pas plus qu'un pas (m/s) */
   heavy: 5,
 } as const;
@@ -147,7 +148,7 @@ function startle(guard: Guard, from: Player, emit: Emit): void {
 
 /** Un bruit du joueur. Ceux des gardes n'étonnent pas leurs collègues. */
 export function hearWatch(
-  { watch, me }: World,
+  { watch, me, cars }: World,
   event: WorldEvent,
   emit: Emit,
 ): void {
@@ -179,6 +180,11 @@ export function hearWatch(
         ? startle(guard, me.body, emit)
         : undefined;
     }
+    case "engine":
+      // (une explosion s'entend de loin, et tout le monde vient voir)
+      return event.state === "wreck"
+        ? make(engineOf(cars[event.at]!.spot), NOISES.wreck)
+        : undefined;
     case "strike":
       return event.by === me ? make(event.hit, NOISES.thrown) : undefined;
   }

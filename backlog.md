@@ -7,7 +7,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 | Sujet | Détail |
 | --- | --- |
 | Horde des yōkai, à Karaoké-chō | Cadrage validé le 30 décembre 2026 ([plan](docs/plans/2026-12-30-horde-yokai.md)). Étape 5 codée : les talismans, en ligne aussi ; **à valider en jeu, avec leurs sons, et à deux appareils**. Dame Rancune (vague 8) et Veuve Filandre (vague 9) sont en jeu, **à juger en jouant : difficulté, distance où l'une surgit, obscurité, cadence et sons de l'autre**. La fluidité reste à mesurer sur le téléphone. Les six sont jouables partout depuis le 31 décembre 2026 : quatre libres, Dame Rancune et Veuve Filandre à gagner dans deux nouvelles Hordes de ligue, **dont la difficulté est à juger**. Leurs quatorze pièces sont au créateur. |
-| Voitures qui explosent | Cadré le 1er janvier 2027 ([plan](docs/plans/2027-01-01-voitures.md)) : dix modèles de leur époque, neufs et abîmés ; le moteur brûle deux secondes puis explose, une fois par partie. Modèles faits, **images à valider** ; ensuite les sons, les règles, les cartes et l'éditeur. |
+| Voitures qui explosent | Cadré le 1er janvier 2027 ([plan](docs/plans/2027-01-01-voitures.md)). Modèles, sons et règles faits, posés à Bourbon Alley (13), Karaoké-chō (4) et à la Villa (1) le 2 janvier. **À essayer en jeu** : dégâts, durée du feu, volume des sons. Reste l'éditeur : remplacer les quatre anciennes voitures, et qu'elles explosent aussi. |
 
 ## À décider
 

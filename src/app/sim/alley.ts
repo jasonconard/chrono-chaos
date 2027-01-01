@@ -1,3 +1,4 @@
+import { type CarModel, type CarSpot, carAt } from "./cars";
 import type { Perch } from "./cats";
 import { Masonry } from "./masonry";
 import type { PaneSpot } from "./glass";
@@ -67,9 +68,20 @@ function flight(
   }
 }
 
+const cars: CarSpot[] = [];
+
 /** Une voiture : le capot protège accroupi, la cabine debout. `nose` : l'avant */
-function car(x: number, z: number, nose: Rise): void {
+function car(
+  model: CarModel,
+  x: number,
+  z: number,
+  nose: Rise,
+  floor: number = D,
+): void {
   const [half, side] = [2.2, 0.9];
+  const [hood, top] = [0.75, 0.95 - floor];
+  const size = [half, side, 1.65 - floor] as const;
+  cars.push(carAt(model, x, floor, z, nose, size, [hood, top]));
   const box = (from: number, to: number, y0: number, y1: number) => {
     const [a, b] = nose[1] === "+" ? [from, to] : [-to, -from];
     return nose[0] === "x"
@@ -328,11 +340,16 @@ m.fill("plank", [13.6, CEILING, -19.6], [22.6, U, -15.4])
   .fill("crate", [15, U, -19.6], [16.4, U + 1.2, -18.4])
   .fill("plank", [18.6, U, -18.2], [20.4, U + 0.9, -17.3])
   // (le camion sur la fosse, l'établi, les pneus, la voiture en pièces)
-  .fill("plank", [10.1, 0.45, -15.4], [12.4, 2.4, -11.2])
+  .fill("plank", [10.35, 0.45, -15.6], [12.15, 2.1, -12.1])
+  .fill("plank", [10.45, 0.45, -12.1], [12.05, 1.2, -11])
   .fill("plank", [17, 0, -19.6], [20.8, 1.05, -18.8])
   .fill("crate", [21.4, 0, -19.6], [22.6, 1.4, -18.4])
   .fill("crate", [13.4, 0, -8.6], [14.6, 1.2, -7.4]);
-car(17, -11.4, "z+");
+car("coupe", 17, -11.4, "z+", 0);
+cars.push({
+  ...carAt("truck30", 11.25, 0, -13.3, "z+", [2.34, 0.9, 2.1], [1.2, 1.2]),
+  scale: 0.9,
+});
 m.fill("plank", [23, U - 0.15, -19], [24.6, U, -16.6])
   .bars([24.6, U, -19], [24.7, U + RAIL, -16.6])
   .bars([23, U, -19.1], [24.7, U + RAIL, -19]);
@@ -439,17 +456,20 @@ flight("x+", [14.6, 0, 19], [19.8, U, 20.6], "max");
 // ---- dans les rues : l'horloge du carrefour, voitures, camion de lait, kiosque
 m.fill("stone", [3, D, -1], [5, 0.95, 1])
   .fill("stone", [3.65, 0.95, -0.35], [4.35, 4.2, 0.35])
-  .raised([-13.2, D, -1.2], [-7.8, 2.45, 1], 0.35);
-car(-24, 1.9, "x+");
-car(-19.6, -1.9, "x-");
-car(-3.4, 2, "x-");
-car(13.6, -1.9, "x-");
-car(19.6, 1.8, "x+");
-car(26.4, -1.6, "x-");
-car(2.6, -14, "z-");
-car(5.4, 12.4, "z+");
-car(2.7, 18.4, "z+");
-car(5.4, -8, "z+");
+  // (le camion de lait : la caisse, puis le capot)
+  .raised([-13.1, D, -1.1], [-9.2, 2.27, 0.9], 0.35)
+  .raised([-9.2, D, -1.1], [-7.9, 1.15, 0.9], 0.35);
+cars.push(carAt("milk", -10.5, D, -0.1, "x+", [2.6, 1, 2.42], [1.3, 1.15 - D]));
+car("sedan", -24, 1.9, "x+");
+car("cab30", -19.6, -1.9, "x-");
+car("coupe", -3.4, 2, "x-");
+car("sedan", 13.6, -1.9, "x-");
+car("cab30", 19.6, 1.8, "x+");
+car("coupe", 26.4, -1.6, "x-");
+car("sedan", 2.6, -14, "z-");
+car("cab30", 5.4, 12.4, "z+");
+car("coupe", 2.7, 18.4, "z+");
+car("sedan", 5.4, -8, "z+");
 m.fill("plank", [-26, 0, -5], [-23.8, 2.5, -3.7])
   .fill("plank", [27.4, 0, 3.9], [28.4, 2.4, 4.9])
   .fill("stone", [9.6, 0, 3.5], [10, 0.8, 3.9])
@@ -904,6 +924,7 @@ export const ALLEY: Room = {
     { x: -21.75, y: 0, z: -20.75 },
     { x: 24.75, y: 0, z: -9.75 },
   ],
+  cars,
   cats: CATS,
   spawns: [
     facing(-29.6, 0, -4),
