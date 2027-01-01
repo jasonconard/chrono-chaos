@@ -1,5 +1,5 @@
 """Images de l'ecran de choix, sur fond transparent.
-Blender -b --factory-startup -P thumbs.py -- cast <ids...>   -> src/assets/menu/cast/<id>.webp   (en pied, 240 x 440)
+Blender -b --factory-startup -P thumbs.py -- cast <ids...>   -> src/assets/menu/cast/<id>.webp   (en pied, 240 x 440 ; MODELES=<dossier> : d'autres .glb, la securite avec sa casquette)
 Blender -b --factory-startup -P thumbs.py -- arms [ids...]    -> src/assets/menu/arms/<id>.webp   (de profil, 224 x 128)"""
 import bpy,os,sys,math
 from mathutils import Vector
@@ -22,7 +22,7 @@ def clear():
 os.makedirs(os.path.join(OUT,'menu',a[0]),exist_ok=True)
 if a[0]=='cast':
     for i in a[1:]:
-        clear(); bpy.ops.import_scene.gltf(filepath=os.path.join(OUT,'cast',i+'.glb')); s,cam=scene(240,440)
+        clear(); bpy.ops.import_scene.gltf(filepath=os.path.join(os.environ.get('MODELES') or os.path.join(OUT,'cast'),i+'.glb')); s,cam=scene(240,440)
         rig=next(o for o in bpy.data.objects if o.type=='ARMATURE'); act=next(x for x in bpy.data.actions if x.name.split('_')[0]=='Idle' or x.name=='Idle')
         for t in list(rig.animation_data.nla_tracks): rig.animation_data.nla_tracks.remove(t)
         rig.animation_data.action=act

@@ -125,8 +125,9 @@ for c in CL:
             if n in('root','hips') or n.startswith('weapon') and c=='Reload': b.keyframe_insert('location',frame=t*fps)
     linear(rig)
 for b in rig.pose.bones: b.matrix_basis=Matrix()
+getattr(mod,'luire',lambda o:0)(ob)   # (la securite : ses bandes brillent dans le noir)
 for i in bpy.data.images:
-    if i.size[0]>1: i.scale(1024,1024); i.pack()
+    if i.size[0]>1 and i.name[:5]!='lueur': i.scale(1024,1024); i.pack()
 os.makedirs(os.path.join(OUT,'game'),exist_ok=True); f=os.environ.get('SORTIE') or os.path.join(OUT,'game',cid+'.glb'); bpy.ops.object.select_all(action='DESELECT')
 for o in(rig,ob): o.select_set(True)
 getattr(mod,'langue',lambda *a:0)(rig,ob)   # des os de plus, que le jeu anime lui-meme

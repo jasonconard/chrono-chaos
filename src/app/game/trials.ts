@@ -42,6 +42,8 @@ export interface Trial extends Goals {
   /** Les adversaires, tirés là-dedans ; et mes équipiers, s'il en faut d'autres */
   readonly foes?: readonly CastId[];
   readonly mates?: readonly CastId[];
+  /** Ou chacun à sa place, et autant qu'il en faut du même */
+  readonly lineup?: readonly CastId[];
   readonly twists?: Twists;
   /** Un défi, seul sur la carte (sim/drills.ts) */
   readonly drill?: DrillId;
@@ -516,7 +518,9 @@ export const HEIST: Trial = {
     ...{ ...imposed("solo"), bots: 7, goal: 99, time: Infinity },
     kits: false,
   },
-  ...{ level: "normal", set: ["nine"], foes: OFFICE },
+  ...{ level: "normal", set: ["nine"] },
+  // (dans l'ordre des rondes, karaoke-stealth.ts : le chef garde le coffre)
+  lineup: ["kenji", "mika", "kenji", "mika", "kenji", "mika", "ronfle"],
   ...{ measure: "points", win: true, steps: [0, 600, 900, 1000] },
   lines: {
     bronze: "Arriver au coffre",

@@ -31,7 +31,7 @@ import type { World } from "../sim/world";
 import { canModel } from "./can-model";
 import type { CharacterView } from "./character-view";
 import { disposeTree } from "./dispose";
-import { HelmetsView } from "./helmets-view";
+import { HeadgearView } from "./headgear-view";
 import { LensView } from "./lens-view";
 import { shutShape } from "./shut-shapes";
 
@@ -55,7 +55,9 @@ export class StealthView {
   private readonly rings: InstancedMesh;
   private readonly gem: Mesh;
   private readonly eyes: LensView;
-  private readonly helmets: HelmetsView;
+  /** Nul le temps d'arriver */
+  private gear: HeadgearView | null = null;
+  private gone = false;
   private readonly ghost = new Group();
   private readonly label = sprite("Ils vous croient ici", CYAN);
   private body: CharacterView | null = null;
@@ -80,8 +82,18 @@ export class StealthView {
     const { plan, cans } = stealth;
     this.root.add(...closures(world, stealth));
     this.eyes = new LensView(stealth.lenses, world.room.blocks);
-    this.helmets = new HelmetsView(world, skullOf);
-    this.root.add(this.eyes.root, this.helmets.root);
+    this.root.add(this.eyes.root);
+    HeadgearView.load(world, skullOf).then(
+      (gear) => {
+        if (this.gone) {
+          gear.dispose();
+          return;
+        }
+        this.gear = gear;
+        this.root.add(gear.root);
+      },
+      (error: unknown) => console.error(error),
+    );
     const model = canModel();
     this.cans = new InstancedMesh(
       ...([model.geometry, model.material, cans.length] as const),
@@ -127,7 +139,7 @@ export class StealthView {
     const live = !world.match?.over;
     this.place();
     this.eyes.update(dt);
-    this.helmets.update(dt);
+    this.gear?.update(dt);
     this.gem.visible = live && stage === plan.stages.length - 1;
     this.gem.rotation.y = this.time * 2;
     this.haunt(dt, live, camera);
@@ -231,6 +243,7 @@ export class StealthView {
   }
 
   dispose(): void {
+    this.gone = true;
     disposeTree(this.root);
   }
 }

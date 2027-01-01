@@ -4,12 +4,12 @@ import { STEP } from "../sim/fixed-loop";
 import { command, createWorld, stepWorld } from "../sim/world";
 import type { Loadout } from "./loadout";
 import { trialOf } from "./solo";
-import { CASTS } from "../sim/cast";
+import { CASTS, WATCHMEN } from "../sim/cast";
 import { UNDEAD } from "../sim/cast";
 import { ERAS } from "./eras";
 import { MAPS, HORDE_MAPS, mostBots } from "../sim/maps";
 import { judge, outcomeOf, reaches } from "./medals";
-import { FAMILIES, TRIALS, isLeague, trialsOf } from "./trials";
+import { FAMILIES, HEIST, TRIALS, isLeague, trialsOf } from "./trials";
 
 const loadout: Loadout = {
   ...{ cast: "rosa", set: DEFAULT_SET, map: "town" },
@@ -110,6 +110,20 @@ describe("la liste des épreuves", () => {
       expect([fighters.length, match?.left]).toEqual([1, trial.rules.time]);
       expect(me.weapon.def.id).toBe(trial.set[0]);
     }
+  });
+
+  it("met la sécurité de l'hôtel à son poste, le chef au coffre, et nulle part ailleurs", () => {
+    const { fighters, me, watch } = createWorld(
+      ...([ARENAS[HEIST.map], trialOf(HEIST, loadout, 5)] as const),
+    );
+    const guards = fighters.filter((one) => one !== me);
+    expect(guards.map(({ cast }) => cast)).toEqual(HEIST.lineup);
+    expect(new Set(HEIST.lineup)).toEqual(new Set(WATCHMEN));
+    expect(watch!.guards.at(-1)!.fighter.cast).toBe("ronfle");
+    // (ni au choix, ni tirés au sort)
+    expect(CASTS.filter((id) => WATCHMEN.some((one) => one === id))).toEqual(
+      [],
+    );
   });
 
   it("donne des récompenses toutes différentes", () => {

@@ -129,14 +129,17 @@ En ligne, éditeur de cartes, déguisements, corps à transporter, points de pas
   - En alerte, les gardes frappent deux fois plus fort qu'un bot ordinaire. Sans cela, on arrivait au coffre en courant, avec 600 points.
   - Premier essai le 31 décembre 2026 : la première ruelle ne passait pas. Une recherche de chemin l'a confirmé : même un joueur parfait n'atteignait pas l'avenue sans être vu. Corrigé : regard de 13 m et 76° (au lieu de 18 m et 100°), jauge plus lente, pas moins bruyants, rondes qui laissent des moments de dos, conseil à l'écran dans la ruelle.
   - Un test garantit désormais un passage du départ au coffre sans être vu, à une seconde près, une fois le premier garde assommé (`sim/stealth.testing.ts`) : 99 secondes. Le relancer à chaque ronde changée.
-  - Les gardes viennent encore de la troupe.
 - [ ] 4. Les caméras. Codées le 31 décembre 2026, à essayer.
   - Trois : dans la cour (sur le détour seulement), au bas de l'escalier de l'hôtel, et au-dessus du coffre. Aucune dans la première ruelle.
   - `sim/watchers.ts` (balayage, jauge, rouge, aveuglement), `render/lens-view.ts` (tête, voyant, faisceau). Le faisceau s'arrête sur ce qu'il touche : ce qui est éclairé est ce qu'elle voit.
   - Un étage compte comme un long détour quand elle choisit le garde le plus proche. Le garde qu'elle envoie n'est pas compté en plus.
   - Le test de passage tient compte des caméras : 128 secondes sans être vu, à une seconde près, au lieu de 99.
-- [ ] 4 bis. Le pistolet silencieux et les casques. Codés le 1er janvier 2027, à essayer. `HUSH` et `pierce` dans `sim/stealth.ts`, `render/helmets-view.ts` ; le casque est provisoire, à revoir avec l'équipe.
-- [ ] 5. L'équipe de sécurité, casques compris : images faites le 1er janvier 2027, à valider (Kenji Fait-Sa-Ronde, Mika Halte-Là, Chef Ronflemard ; `design/roster/vigiles.py`), puis modèles et sons.
+- [ ] 4 bis. Le pistolet silencieux et les casques. Codés le 1er janvier 2027, à essayer. `HUSH` et `pierce` dans `sim/stealth.ts`, `render/headgear-view.ts`.
+- [ ] 5. L'équipe de sécurité, casques compris : Kenji Fait-Sa-Ronde, Mika Halte-Là et le Chef Ronflemard. Images validées et modèles en jeu le 1er janvier 2027 ; restent leurs sons.
+  - Chacun à son poste (`lineup` dans `game/trials.ts`, dans l'ordre des rondes) : Kenji et Mika en alternance, Kenji casqué aux bains, le chef casqué au coffre.
+  - Ils sont dans `CAST`, mais pas dans `CASTS` : ni au choix, ni tirés au sort (`WATCHMEN`, `sim/cast.ts`). Les rendre jouables se décide à l'étape 6.
+  - Les corps sont exportés tête nue (`TETE=nue build.py`, puis `troupe.sh exporte`). Casquette et casques sont à part (`design/roster/coiffes.py`, `props/coiffes.glb`), posés sur la tête par le jeu : un casque touché tombe et reste par terre.
+  - Bandes et lampes brillent un peu dans le noir (`luire`, `design/roster/vigiles.py`).
 - [ ] 6. Réglage de la difficulté, entrée dans les Défis, récompense à choisir.
 
 ## À vérifier sur appareil

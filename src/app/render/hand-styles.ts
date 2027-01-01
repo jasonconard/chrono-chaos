@@ -164,6 +164,9 @@ export const HANDS: Readonly<Record<CastId, HandStyle>> = {
   filandre: style("yokai", "large", ["#f2e6e2", "#1c1826", "#d8b020"], {
     nail: "#5a0c1c",
   }),
+  kenji: style("nue", "chemise", ["#e9bf9a", "#9fbdd6", "#9fbdd6"]),
+  mika: style("nue", "retroussee", ["#f3cdae", "#9fbdd6", "#9fbdd6"]),
+  ronfle: style("gant", "veste", ["#f2f0ea", "#1d2440", "#e0b04a"]),
 };
 
 /** L'un des deux tissus de la pièce, ou une couleur peinte */

@@ -87,7 +87,8 @@ export function trialOf(
     bots:
       rules.mode === "horde"
         ? troopsOf(count, [], trial.map)
-        : sides.map((side) => draw(side === 0 ? mates : foes)),
+        : (trial.lineup ??
+          sides.map((side) => draw(side === 0 ? mates : foes))),
   };
 }
 

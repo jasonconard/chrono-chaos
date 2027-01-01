@@ -25,7 +25,7 @@ const START = { x: -2.4, y: 0, z: -18 };
 /** Deux gardes de la troupe à Karaoké-chō, et vous, qu'ils touchent sans vous vaincre */
 export class WatchTrial {
   readonly world: World = createWorld(KARAOKE, {
-    bots: ["bruno", "victoria"],
+    bots: ["kenji", "mika"],
     rules: { time: Infinity, kits: false },
     watch: KARAOKE_WATCH,
   });

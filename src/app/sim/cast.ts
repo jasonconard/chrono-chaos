@@ -108,6 +108,12 @@ export const CAST = {
   etirette: role("Madame Étirette", "Folklore japonais", 0.17, { size: 0.98 }),
   rancune: role("Dame Rancune", "Folklore japonais", 0.17),
   filandre: role("Veuve Filandre", "Folklore japonais", 0.17),
+  // (la sécurité de l'hôtel capsule, voir WATCHMEN)
+  kenji: role("Kenji Fait-Sa-Ronde", "Aujourd’hui", 0.15),
+  mika: role("Mika Halte-Là", "Aujourd’hui", 0.14, { size: 0.96 }),
+  ronfle: role("Chef Ronflemard", "Aujourd’hui", 0.17, {
+    ...{ size: 1.04, belly: 0.23 },
+  }),
 } as const satisfies Record<string, Role>;
 
 export type CastId = keyof typeof CAST;
@@ -121,8 +127,16 @@ export const YOKAI: Readonly<Partial<Record<CastId, Yokai>>> = {
   ...{ rancune: "rancune", filandre: "filandre" },
 };
 
+/** La sécurité, dans l'infiltration seulement : ni au choix, ni tirée au sort */
+export const WATCHMEN = [
+  ...(["kenji", "mika", "ronfle"] as const),
+] as const satisfies readonly CastId[];
+const onDuty: ReadonlySet<string> = new Set(WATCHMEN);
+
 /** Tous ceux qu'on peut choisir */
-export const CASTS = Object.keys(CAST) as readonly CastId[];
+export const CASTS: readonly CastId[] = (Object.keys(CAST) as CastId[]).filter(
+  (id) => !onDuty.has(id),
+);
 
 /** Les personnages déjà morts. En ajouter un : une ligne ici. */
 export const UNDEAD: Readonly<Partial<Record<CastId, Undead>>> = {

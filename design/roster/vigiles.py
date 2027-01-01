@@ -1,9 +1,10 @@
 """Le service de securite de l'hotel capsule (Karaoke-cho, l'infiltration) : uniforme, lampe, talkie et coiffes communs aux trois.
-La coiffe est a part, car un casque saute a la premiere balle : TETE=casquette (d'origine), casque ou nue choisit celle qu'on dessine."""
+La coiffe est a part (coiffes.py), car un casque saute a la premiere balle : le jeu prend la tete nue, TETE=nue build.py ;
+TETE=casquette (d'origine) ou casque, pour les planches."""
 from nuit import *
 from machines import trousseau_porte
 COIFFE=os.environ.get('TETE','casquette')
-MATS=dict(skin=('e6ba94','skin'),face=('e6ba94','skin'),cil=('17120f','plain'),sourcil=('1c1716','hair'),hair=('1f1b20','hair'),chemise=('9fbdd6','cloth'),gilet=('26345a','cloth'),pant=('25304e','cloth'),cravate=('14808a','cloth'),ceinture=('1a1a20','leather'),poche=('1d2846','cloth'),shoe=('1b1a1f','leather'),sole=('3a3a40','plain'),noir=('1e2026','plain'),lampe=('fff4c8','glow'),alu=('b4bcc6','metal'),laiton=('e0b04a','metal'),badge=('fdfaf0','plain'),voyant=('ff5a3a','glow'),gant=('f2f0ea','cloth'),
+MATS=dict(skin=('e6ba94','skin'),face=('e6ba94','skin'),cil=('17120f','plain'),sourcil=('1c1716','hair'),hair=('1f1b20','hair'),chemise=('9fbdd6','cloth'),gilet=('26345a','cloth'),pant=('25304e','cloth'),cravate=('14808a','cloth'),ceinture=('1a1a20','leather'),poche=('1d2846','cloth'),shoe=('1b1a1f','leather'),sole=('3a3a40','plain'),noir=('1e2026','plain'),lampe=('fff06a','glow'),alu=('b4bcc6','metal'),laiton=('e0b04a','metal'),badge=('fdfaf0','plain'),voyant=('ff5a3a','glow'),gant=('f2f0ea','cloth'),
     toile=('26345a','cloth'),tour=('14808a','cloth'),visiere=('17181d','plain'),coque=('eef1f2','plain'),bande_=('26345a','plain'),joint=('1e2026','plain'),sangle=('1e2026','leather'))
 UVK=dict(face=5.,cil=.4,sourcil=1.4,badge=3.6,sole=.5,lampe=1.2,voyant=.4,noir=.7,alu=.6,laiton=.8,gilet=2.0,coque=1.5,visiere=.6,joint=.4,sangle=.5,tour=1.2)
 BANDE='d9f25a'
@@ -21,14 +22,14 @@ def casquette(b,tilt=(-3,-4)):
     b.loft('visiere',R,HD)
     disc(b,'laiton',(0,y0-.1225,1.862),(0,-1,.30),((-.006,.021),(.004,.021),(.007,.013)),HD,m=8); b.ball('tour',(0,y0-.1305,1.864),.0085,HD,n=7,m=3,sq=(1,.5,1))
     pencher(b,i0,Rx(tilt[0])@Ry(tilt[1]),(0,0,0),1.83)
-def casque(b):
+def casque(b,coque='coque',bande='bande_'):
     """casque d'intervention : bol clair, ecusson, bande reflechissante, jugulaire"""
-    a,c,z=.1185,.1370,1.752; casque_scooter(b,a=a,c=c,z=z); y=HY+.006
-    disc(b,'laiton',(0,y-c*.985,1.858),(0,-1,.42),((-.006,.021),(.004,.021),(.007,.013)),HD,m=8); b.ball('bande_',(0,y-c*.985-.0065,1.861),.0085,HD,n=7,m=3,sq=(1,.5,1))
+    a,c,z=.1185,.1370,1.752; casque_scooter(b,coque,bande,a=a,c=c,z=z); y=HY+.006
+    disc(b,'laiton',(0,y-c*.985,1.858),(0,-1,.42),((-.006,.021),(.004,.021),(.007,.013)),HD,m=8); b.ball(bande,(0,y-c*.985-.0065,1.861),.0085,HD,n=7,m=3,sq=(1,.5,1))
     for s in(-1,1): disc(b,'joint',(s*.1135,y+.004,1.800),(s,0,.10),((-.006,.016),(.006,.016),(.009,.009)),HD,m=9)
 def coiffer(b): {'casque':casque,'casquette':casquette}.get(COIFFE,lambda b:0)(b)
-def peindre_coiffe(c,X_,Z_,trait='26345a'):
-    m=c.mix; k=c.M('coque'); y=c.y; m(k,'f2f4f4',.8); q=k&(np.abs(X_)<.026)&(Z_>1.84)&(y<HY+.045); m(q,trait); q&=np.abs(X_)>.016; m(q,'f2f4f4'); q=k&(np.abs(np.abs(X_)-.022)<.0035)&(Z_>1.84)&(y<HY+.045); m(q,trait)
+def peindre_coiffe(c,X_,Z_,trait='26345a',coque='coque'):
+    m=c.mix; k=c.M(coque); y=c.y; m(k,'f2f4f4',.8); q=k&(np.abs(X_)<.026)&(Z_>1.84)&(y<HY+.045); m(q,trait); q&=np.abs(X_)>.016; m(q,'f2f4f4'); q=k&(np.abs(np.abs(X_)-.022)<.0035)&(Z_>1.84)&(y<HY+.045); m(q,trait)
     a=np.arctan2(X_,-(y-HY)); t=k&(np.abs(Z_-1.822)<.011)&(np.abs(a)>.95); m(t,BANDE); c.glow[t]=.75
     d=k&(y>HY+.05); ecrit(c,d,-X_,Z_-1.786,'警備',.046,'26345a'); m(k,'9aa4ac',.5*st(.62,.80,c.n1))
     k=c.M('toile'); m(k,'16203c',.5*st(.2,-.6,c.nz)); k=c.M('tour'); m(k,'0c5a62',.4*st(.5,.8,c.n1)); k=c.M('visiere'); m(k,'8a94a4',.6*st(.75,.98,c.nz))
@@ -61,5 +62,10 @@ def peindre_uniforme(c,dos='警備',bandes=(1.130,),h=.185,zt=1.262,gilet='gilet
     k=g&(np.abs(ax-lat)<.0125)&(z>bandes[0]+.016); m(k,BANDE); c.glow[k]=.75; m(g&(np.abs(ax-lat)<.0042)&(z>bandes[0]+.016),'f2f6ee')
     d=g&(y>.03)&(ax<lat-.012); ecrit(c,d,-x,z-zt,dos,h,'f4f6f0',vertical=True); c.glow[d]=np.maximum(c.glow[d],.3)
     p=c.M('pant'); lg=np.interp(z,[0,.12,.53,.965],[c.kx[0],c.kx[0],c.kx[1],c.kx[2]]); s_=np.abs(np.arctan2(ax-lg,-y)-1.57); m(p&(z<.96),galon,st(.17,.13,s_)); m(p,'141c32',.4*(np.abs(np.arctan2(ax-lg,-y))<.035)*(z<.90)*(y<0))
-    m(c.M('lampe'),'ffffff',.7); c.glow[c.M('lampe')]=1.; k=c.M('shoe'); m(k,'7a8290',.5*st(.70,.97,c.nz)); k=c.M('sole'); m(k,'1a1a1e',.6*st(.5,.7,c.n1))
+    c.glow[c.M('lampe')]=1.; k=c.M('shoe'); m(k,'7a8290',.5*st(.70,.97,c.nz)); k=c.M('sole'); m(k,'1a1a1e',.6*st(.5,.7,c.n1))
 def jambieres(K): return (K.ank,K.knee,K.hipx+.012)
+def luire(o,cote=256,force=.8):
+    """ce qui reflechit (bandes, verre de la lampe) brille dans le noir : une petite image emissive, tiree de la peinture"""
+    nt=o.data.materials[0].node_tree; im=next(n.image for n in nt.nodes if n.type=='TEX_IMAGE'); w,h=im.size; a=np.empty(w*h*4,np.float32); im.pixels.foreach_get(a); a=a.reshape(h,w,4)[:,:,:3]
+    k=st(.40,.48,np.minimum(a[:,:,0],a[:,:,1])-a[:,:,2])[:,:,None]; q=w//cote; e=(a*k).reshape(cote,q,cote,q,3).mean((1,3)); i=bpy.data.images.new('lueur_'+o.name,cote,cote,alpha=False); i.pixels.foreach_set(np.concatenate([e,np.ones((cote,cote,1))],2).astype(np.float32).ravel()); i.pack()
+    t=nt.nodes.new('ShaderNodeTexImage'); t.image=i; b=nt.nodes['Principled BSDF']; nt.links.new(t.outputs[0],b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value=force; print('LUEUR',o.name,round(float((k>.5).mean())*100,1),'% de la peinture')

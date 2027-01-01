@@ -1,4 +1,4 @@
-import { CASTS } from "../sim/cast";
+import { CASTS, WATCHMEN } from "../sim/cast";
 import type { Look } from "../sim/look";
 import { HANDS, SLEEVES, handsOf } from "./hand-styles";
 
@@ -15,7 +15,7 @@ const sheet = () => ["#112233", "#445566"] as const;
 
 describe("mains de chacun", () => {
   it("chaque personnage a les siennes, en couleurs lisibles", () => {
-    for (const id of CASTS) {
+    for (const id of [...CASTS, ...WATCHMEN]) {
       for (const one of [HANDS[id], HANDS[id].left ?? HANDS[id]]) {
         const { hand, nail, cloth, trim, arm } = one;
         for (const hex of [hand, nail, cloth, trim, arm]) {

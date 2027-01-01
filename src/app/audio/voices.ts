@@ -55,6 +55,8 @@ const TONES: Readonly<Record<Exclude<CastId, Take | Throat>, Tone>> = {
     wasabi: ["old", 1.0, 1],
     ponpon: ["old", 0.96],
   },
+  ...{ kenji: ["young", 0.97], mika: ["strong", 1.16] },
+  ronfle: ["old", 0.84, 1],
 };
 
 /** Les morts-vivants râlent (groans.ts) ; à bout, ils soufflent comme un vivant */
