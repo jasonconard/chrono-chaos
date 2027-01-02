@@ -79,6 +79,15 @@ const GUNS = {
   burst: ["freesound/mitrailleuse-212601", 0, 0.3],
   assault: ["freesound/kalachnikov-386845", 0, 0.3],
   sniper: ["freesound/precision-369782", 0.006, 1.88],
+  // (son claquement est une pointe : retenue, sinon elle sature)
+  flintlock: [
+    "flintlock",
+    0,
+    1.3,
+    "alimiter=limit=0.16:attack=1:release=30:level=false",
+  ],
+  musket: ["musket", 0, 1.9],
+  blunderbuss: ["blunderbuss", 0, 1.9],
 };
 const PUFFS = [
   ["mac/arme-vapeur_v1", 0.055, 1.2],
@@ -233,8 +242,8 @@ const dents = DENTS.map(([name, to]) => add(name, [0, to]));
 const cars = Object.fromEntries(
   Object.entries(CARS).map(([key, [name, to]]) => [key, add(name, [0, to])]),
 );
-const shot = ([name, from, length]) =>
-  add(name, [from, from + length], banging);
+const shot = ([name, from, length, effect]) =>
+  add(name, [from, from + length], banging, effect);
 const guns = Object.fromEntries(
   Object.entries(GUNS).map(([key, take]) => [key, shot(take)]),
 );

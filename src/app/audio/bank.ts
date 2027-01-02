@@ -280,10 +280,13 @@ export const GUNS = {
   burst: [195.9544, 0.3],
   assault: [196.3744, 0.3],
   sniper: [196.7944, 1.88],
+  flintlock: [198.7944, 1.3],
+  musket: [200.2144, 1.9],
+  blunderbuss: [202.2344, 1.9],
 } as const satisfies Record<string, Clip>;
 
 export const PUFFS = [
-  [198.7944, 1.2],
-  [200.1144, 1.2],
-  [201.4344, 1.2],
+  [204.2544, 1.2],
+  [205.5744, 1.2],
+  [206.8944, 1.2],
 ] as const satisfies readonly Clip[];

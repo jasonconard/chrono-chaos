@@ -50,7 +50,7 @@ export type Report =
   | "loose"
   | "snap"
   | "shot"
-  | "boom"
+  | ("flintlock" | "musket" | "blunderbuss")
   | ("pump" | "sawed" | "nine" | "burst" | "assault" | "sniper" | "steam")
   | "zap"
   | "spell"
@@ -222,6 +222,8 @@ export class Sounds {
   private lastWhiz = -1;
   private lastDent = -1;
   private lastPuff = -1;
+  /** Le dernier coup de poudre noire était le second de ses deux sons */
+  private lent = true;
   private lastWade = -1;
   private quiet = false;
   /** Sortie du son en cours de fabrication */
@@ -572,8 +574,35 @@ export class Sounds {
   }
 
   /** Un coup de feu enregistré : presque la même hauteur à chaque fois */
-  private bang(gun: keyof typeof GUNS, volume: number): void {
-    this.clip(GUNS[gun], volume, 0, 0.96 + Math.random() * 0.08);
+  private bang(gun: keyof typeof GUNS, volume: number, pitch = 1): void {
+    this.clip(GUNS[gun], volume, 0, pitch * (0.96 + Math.random() * 0.08));
+  }
+
+  /** La poudre noire : son propre coup, puis celui d'un fusil moderne, en plus grave */
+  private powder(
+    own: keyof typeof GUNS,
+    lent: keyof typeof GUNS,
+    pitch: number,
+    volume: number,
+  ): void {
+    this.lent = !this.lent;
+    if (this.lent) {
+      this.bang(lent, volume, pitch);
+    } else {
+      this.bang(own, volume);
+    }
+  }
+
+  private flintlock(): void {
+    this.powder("flintlock", "sawed", 0.82, 1.3);
+  }
+
+  private musket(): void {
+    this.powder("musket", "pump", 0.75, 1.5);
+  }
+
+  private blunderbuss(): void {
+    this.powder("blunderbuss", "sawed", 0.66, 1.5);
   }
 
   private pump(): void {
@@ -605,13 +634,6 @@ export class Sounds {
   private steam(): void {
     this.lastPuff = other(PUFFS.length, this.lastPuff, Math.random);
     this.clip(PUFFS[this.lastPuff]!, 1.3, 0, 0.96 + Math.random() * 0.08);
-  }
-
-  /** Silex, mousquet et tromblon : grave et long */
-  private boom(): void {
-    this.clip(EFFECTS.shot, 1.2, 0, 0.72 + Math.random() * 0.06);
-    this.noise({ length: 0.4, frequency: 420, volume: 0.9 });
-    this.tone(110, 40, 0.3, 0.7);
   }
 
   private zap(): void {

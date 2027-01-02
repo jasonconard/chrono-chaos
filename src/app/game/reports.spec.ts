@@ -13,5 +13,8 @@ describe("le bruit des armes", () => {
     expect(heard("kalash", "pump", "sawed", "sniper", "steam")).toEqual([
       ...["assault", "pump", "sawed", "sniper", "steam"],
     ]);
+    expect(heard("flintlock", "musket", "blunder")).toEqual([
+      ...["flintlock", "musket", "blunderbuss"],
+    ]);
   });
 });

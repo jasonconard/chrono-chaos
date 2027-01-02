@@ -30,7 +30,7 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 
 | Sons | Origine | Licence |
 | --- | --- | --- |
-| Cris, tir de revolver, claquement final du rechargement, coup sur la tête (`design/sounds/*.mp3`) | ElevenLabs, textes dans `tools/make-sounds.mjs` | Selon l'offre au moment de la création : **avec l'offre gratuite, pas d'usage commercial**, même en s'abonnant ensuite, et ElevenLabs à créditer |
+| Cris, tirs de revolver, de silex, de mousquet et de tromblon (`flintlock`, `musket`, `blunderbuss`, 2 janvier 2027), claquement final du rechargement, coup sur la tête (`design/sounds/*.mp3`) | ElevenLabs, textes dans `tools/make-sounds.mjs` | Selon l'offre au moment de la création : **avec l'offre gratuite, pas d'usage commercial**, même en s'abonnant ensuite, et ElevenLabs à créditer |
 | Voix, radio et clés des gardes (`design/sounds/gardes/`) | Synthèse, `tools/make-guards.mjs` | Libre : tout est calculé ici |
 | Voix des morts-vivants (`design/sounds/morts/`) | Synthèse, `tools/make-groans.mjs` | Libre : tout est calculé ici |
 | Musiques des menus et des cartes (`src/assets/music/`) | Suno, compte Pro, 2 janvier 2027, coupées en boucle | Téléchargées avec un abonnement payant : usage commercial permis par Suno |

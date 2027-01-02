@@ -67,6 +67,21 @@ const SOUNDS = {
     effect: "Single punchy old west revolver gunshot, close, dry, arcade game",
     seconds: 1,
   },
+  flintlock: {
+    effect:
+      "Single antique flintlock pistol shot: tiny flint snap, then a sharp dry black powder bang with a soft smoky puff, close, arcade game",
+    seconds: 1.5,
+  },
+  musket: {
+    effect:
+      "Single old musket shot: one big round deep black powder boom, instant attack, heavy low body, short open-air tail, close, arcade game",
+    seconds: 2,
+  },
+  blunderbuss: {
+    effect:
+      "Single blunderbuss blast: huge wide dirty black powder boom from a brass bell barrel, scrap metal and pebbles spraying out, close, arcade game",
+    seconds: 2,
+  },
   reload: {
     effect:
       "Revolver reload: cylinder clicks open, brass casings drop, cylinder snaps shut, close and dry",

@@ -20,6 +20,7 @@ Ce qui est terminé, sorti du [backlog](../backlog.md) ; ce qu'il reste à essay
 - Balades des robots dans les coins oubliés : jamais vus en cinq parties, 15 coins au château au lieu de 38, 8 en ville au lieu de 22, 38 à la villa au lieu de 64
 - Mains et manches de son personnage à la première personne, teintées par les bonus (31 décembre 2026)
 - Se hisser sur un rebord et sauter plus loin d'un second appui ; les bots et la Horde sautent d'un toit à l'autre (31 décembre 2026)
+- Un vrai coup de feu pour treize armes, choisis à l'oreille : fusils, pistolets, automatiques, vapeur et poudre noire (2 janvier 2027, [sons](sons.md))
 
 ## Modes et règles
 
