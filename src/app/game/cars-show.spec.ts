@@ -68,6 +68,35 @@ describe("le spectacle d'une voiture", () => {
     expect(heard).toEqual([]);
   });
 
+  it("tangue sous les balles, plus fort au capot, et saute en explosant", () => {
+    const swing = (at: { x: number; y: number; z: number }) => {
+      const { show } = setup();
+      show.hit(at);
+      let most = 0;
+      for (let i = 0; i < 60; i++) {
+        show.update(1 / 60);
+        most = Math.max(most, Math.abs(show.sways[0]!.roll));
+      }
+      return most;
+    };
+    const door = swing({ x: -0.5, y: 1, z: 0.9 });
+    expect(door).toBeGreaterThan(0.01);
+    expect(swing({ x: 1.2, y: 0.7, z: 0.9 })).toBeGreaterThan(door * 1.3);
+    expect(swing({ x: -0.5, y: 1, z: 1.5 })).toBe(0);
+    const { become, pass, show } = setup();
+    become("wreck");
+    pass(0.2);
+    expect(show.sways[0]!.lift).toBeGreaterThan(0.3);
+  });
+
+  it("tremble quand ça explose à côté, pas au loin", () => {
+    const { show } = setup();
+    show.shock({ x: 0, y: 0, z: 30 });
+    expect(show.sways[0]!.still).toBe(true);
+    show.shock({ x: 0, y: 0, z: 4 });
+    expect(show.sways[0]!.still).toBe(false);
+  });
+
   it("sonne sous les balles, sans couvrir une rafale, et pas à côté", () => {
     const { heard, pass, show } = setup();
     show.hit({ x: 0, y: 1, z: 0.9 });

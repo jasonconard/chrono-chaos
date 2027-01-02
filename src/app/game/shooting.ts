@@ -1252,8 +1252,8 @@ export class Shooting {
     if (!cars || !garage || !pyre) {
       return;
     }
-    cars.update();
     garage.update(dt);
+    cars.update(garage.sways);
     this.plume?.update(dt, this.stage.camera);
     // (dessinées une fois au chargement, pour que leurs programmes soient prêts)
     pyre.root.visible = garage.lit || !this.warmed;
@@ -1271,6 +1271,7 @@ export class Shooting {
     car = false,
   ): void {
     this.effects.blast(x, y, z);
+    this.garage?.shock({ x, y, z });
     if (!car) {
       this.at({ x, z }, "blast", 1.6);
     }
@@ -2194,6 +2195,7 @@ export class Shooting {
     // (avant le choc, seul le projectile bouge)
     const slow = dt * (landed ? SLOW : 0.03);
     this.effects.update(slow);
+    this.scorch(slow);
     this.gore?.update(slow);
     // (les feuilles en l'air et les figurants ralentissent avec le reste)
     this.reactions?.update(slow);

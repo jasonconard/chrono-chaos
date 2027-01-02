@@ -40,6 +40,9 @@ const ALONG = [-1, 0, 1] as const;
 /** La force des lumières, dans la transparence du sommet (design/vehicles/export.py) */
 const [DARK, FULL] = [51 / 255, 4];
 
+/** Ce qui secoue une voiture : hauteur (m), nez levé et roulis (rad) */
+type Sway = Readonly<Record<"lift" | "pitch" | "roll", number>>;
+
 type Shape = Readonly<Record<"whole" | "wreck", BufferGeometry>>;
 
 /** Une lampe, et ce qu'en voient les six points autour de la voiture */
@@ -59,6 +62,8 @@ export class CarsView {
   private readonly bodies: readonly Mesh[];
   private readonly shines: readonly (readonly Shine[])[];
   private readonly shown: boolean[];
+  /** Demi-longueur et demi-largeur : ce qui touche encore le sol quand elle penche (m) */
+  private readonly spans: readonly (readonly [number, number])[];
 
   private constructor(
     private readonly cars: readonly Car[],
@@ -69,10 +74,16 @@ export class CarsView {
     const material = bodywork();
     this.shines = cars.map(({ spot }) => shinesOn(spot, lamps, blocks));
     this.shown = cars.map(({ mode }) => mode === "wreck");
+    this.spans = cars.map(({ spot: { body, nose } }) => {
+      const [x, z] = [0, 2].map((k) => (body.max[k]! - body.min[k]!) / 2);
+      return nose[0] === "x" ? [x! * 0.65, z! * 0.9] : [z! * 0.65, x! * 0.9];
+    });
     this.bodies = cars.map((car, i) => {
       const { x, y, z, nose, scale = 1 } = car.spot;
       const mesh = new Mesh(new BufferGeometry(), material);
       mesh.position.set(x, y, z);
+      // (elle pique et roule dans son propre repère)
+      mesh.rotation.order = "YZX";
       mesh.rotation.y = TURNS[nose];
       mesh.scale.setScalar(scale);
       mesh.updateMatrixWorld();
@@ -109,8 +120,15 @@ export class CarsView {
     return new CarsView(cars, new Map(shapes), lamps, blocks);
   }
 
-  update(): void {
-    this.cars.forEach(({ mode }, i) => {
+  update(sways: readonly Sway[]): void {
+    this.cars.forEach(({ mode, spot }, i) => {
+      const { lift, pitch, roll } = sways[i]!;
+      const { position, rotation } = this.bodies[i]!;
+      const [long, wide] = this.spans[i]!;
+      rotation.z = pitch;
+      rotation.x = roll;
+      position.y =
+        spot.y + lift + Math.abs(pitch) * long + Math.abs(roll) * wide;
       if ((mode === "wreck") !== this.shown[i]) {
         this.shown[i] = mode === "wreck";
         this.dress(this.bodies[i]!, i);
