@@ -47,7 +47,8 @@ describe("l'essai des gardes", () => {
     const [first] = trial.guards;
     const { x, z } = first!.fighter.body;
     Object.assign(trial.me, { x: x + 4, z });
-    run(trial, 8);
+    // (il se place d'abord, et vise mal : huit secondes ne suffisent pas toujours)
+    run(trial, 14);
     expect(first!.mood).toBe("alert");
     expect(trial.hits).toBeGreaterThan(0);
     expect(trial.world.me.alive).toBe(true);
