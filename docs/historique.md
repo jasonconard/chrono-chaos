@@ -1,6 +1,6 @@
 # Historique
 
-Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail est dans les autres pages de ce dossier et dans Git.
+Ce qui est terminé, sorti du [backlog](../backlog.md) ; ce qu'il reste à essayer y est encore. Le détail est dans les autres pages de ce dossier et dans Git.
 
 ## Combat
 
@@ -18,11 +18,15 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Freeze à la mort supprimé ; huit mises en scène de sa propre mort, validées le 27 décembre 2026
 - Qui a eu qui, en phrases drôles ; grosses annonces en zoom
 - Balades des robots dans les coins oubliés : jamais vus en cinq parties, 15 coins au château au lieu de 38, 8 en ville au lieu de 22, 38 à la villa au lieu de 64
+- Mains et manches de son personnage à la première personne, teintées par les bonus (31 décembre 2026)
+- Se hisser sur un rebord et sauter plus loin d'un second appui ; les bots et la Horde sautent d'un toit à l'autre (31 décembre 2026)
 
 ## Modes et règles
 
 - Match à mort en équipe, Survie, Compte à rebours, Le sablier, Zones, Virus
 - Règles de la partie : victimes, durée, un tir tue, soins, nombre et niveau des bots, armes
+- Horde des yōkai à Karaoké-chō : six yōkai, talismans, deux Hordes de ligue, sortie en 0.1.20 le 31 décembre 2026 ([plan](plans/2026-12-30-horde-yokai.md))
+- Infiltration, « Le coffre du patron » : gardes, caméras, pistolet silencieux, sortie en 0.1.24 le 1er janvier 2027 ([plan](plans/2026-12-31-infiltration.md))
 
 ## Menus et commandes
 
@@ -32,6 +36,8 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Sons et vibrations des menus ; vue debug et balade seul dans une carte
 - Télé 3D : une image par œil côte à côte, écart des yeux réglable (7 cm au départ), HUD et menus nets ; validée sur une vraie télé le 27 décembre 2026
 - Plein écran sur ordinateur, dans les réglages ; validé le 27 décembre 2026
+- Lecteur de musique : écouter, choisir pour les menus et chaque carte, sorti en 0.1.21 le 31 décembre 2026 ([plan](plans/2026-12-31-lecteur-de-musique.md))
+- Jeu en VR : visite, parties, armes et menus essayés sur le Quest 3 ; Ligue, défis, créateur et cartes en ligne au casque, sortis en 0.1.25 le 1er janvier 2027 ([cadrage](plans/2026-12-28-visite-vr.md), [suite](plans/2027-01-01-menus-et-ligne-vr.md))
 
 ## Cartes
 
@@ -44,6 +50,8 @@ Ce qui est terminé et validé, sorti du [backlog](../backlog.md). Le détail es
 - Musiques composées en code : Néon, Cow-boy, Gothique, Kurosaki, Bourbon
 - Index des 703 décors des six cartes ([liste](decors.md))
 - Karaoké-chō, avec ses personnages, ses armes et ses décors dans l'éditeur ; validée sur ordinateur le 30 décembre 2026, sortie en 0.1.18
+- Bruits de pas sur neuf matières de sol, flaques comprises (30 décembre 2026)
+- Voitures d'époque qui explosent, à Bourbon Alley, à Karaoké-chō et à la Villa, sorties en 0.1.26 le 2 janvier 2027 ([plan](plans/2027-01-01-voitures.md))
 
 ## Éditeur de cartes
 
@@ -53,6 +61,7 @@ Neuf étapes, essayées et validées le 26 décembre 2026 ([cadrage](editeur-de-
 - Les six univers, à mélanger ; onze modèles ; cartes au hasard ; copies des six cartes du jeu
 - Mécanismes, défis, pancartes, figurants ; partage en ligne et par fichier
 - Retouches des cartes du jeu et des personnages créés, d'après l'audit
+- Dix voitures à poser, qui explosent aussi, 16 au plus par carte (0.1.26)
 
 ## Personnages
 
