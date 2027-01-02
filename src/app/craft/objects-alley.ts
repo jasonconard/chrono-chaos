@@ -95,6 +95,9 @@ export const ALLEY_ROWS: Rows = {
     // La rue
     ["berline", "Berline noire"],
     ["camion", "Camion laitier"],
+    ["taxi", "Taxi à damier"],
+    ["coupe", "Coupé élégant"],
+    ["livraison", "Camion ouvert"],
     ["cabine", "Cabine rouge"],
     ["kiosque", "Kiosque"],
     ["horloge", "Horloge de rue"],

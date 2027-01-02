@@ -161,6 +161,9 @@ export const KARAOKE_ROWS: Rows = {
     ["drapeau-nuit", "Café minuit", "wall", hung(2.2)],
     // La rue
     ["taxi", "Taxi vert"],
+    ["mini", "Mini carrée"],
+    ["sportive", "Sportive"],
+    ["camionnette", "Camionnette"],
     ["distributeurs", "Distributeurs", "floor", against("n")],
     ["kiosque", "Kiosque vert"],
     ["echoppe", "Échoppe"],

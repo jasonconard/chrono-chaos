@@ -1,4 +1,5 @@
 import type { Era, Side } from "./blueprint";
+import { countOf } from "./cars";
 import { EXTRAS } from "./extras";
 import { type Row, type Rows, against, hung, top } from "./object-rows";
 import { CASTLE_ROWS } from "./objects-castle";
@@ -161,7 +162,8 @@ const specsOf = (rows: Rows, era?: Era): ObjectSpec[] =>
     ([family, all]) =>
       all.map(([name, title, hold = "floor", more]): ObjectSpec => {
         const id = era ? `${era}/${name}` : name;
-        const [box, triangles] = SIZES[id]!;
+        const [box, weight] = SIZES[id]!;
+        const triangles = countOf(id, weight);
         const spec = { id, name: title, family, hold, box, triangles };
         return { ...spec, ...(era ? { era } : {}), ...more };
       }),

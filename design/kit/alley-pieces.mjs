@@ -18,7 +18,7 @@ export const DECORS = [
   ...["boites-lettres", "compteurs", "tuyaux", "velo", "soupirail"],
   ...["jardiniere", "store", "enseigne-hotel", "tringle-chemises"],
   ...["ventilateur", "applique", "suspension", "lustre", "reverbere"],
-  ...["berline", "camion", "cabine", "kiosque", "horloge"],
+  ...["berline", "camion", "taxi", "coupe", "livraison", "cabine", "kiosque", "horloge"],
   ...["pompe-essence", "bouche-incendie", "benne", "poubelles"],
   ...["bidons", "caisses", "tonneaux", "caisse-poisson"],
   ...["flaque", "plaque-egout", "grille-aeration"],

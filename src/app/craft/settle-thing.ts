@@ -9,6 +9,7 @@ import {
 } from "./blueprint";
 import { round, storey } from "./contents";
 import { atop, footing, groundUnder, landIn } from "./earth";
+import { parkedFull } from "./cars";
 import { crowded, extraIn } from "./extras";
 import { perchOn } from "./fences";
 import { LAMPS } from "./lamps";
@@ -484,7 +485,8 @@ function refusal(
   if (own < 0 && (lattice.plan.things?.length ?? 0) >= MOST_THINGS) {
     return "full";
   }
-  if (crowded(lattice.plan.things ?? [], thing.piece, own)) {
+  const there = lattice.plan.things ?? [];
+  if (crowded(there, thing.piece, own) || parkedFull(there, thing.piece, own)) {
     return "crowd";
   }
   if (loose) {

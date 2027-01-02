@@ -252,7 +252,8 @@ describe("les objets qui réagissent aux balles", () => {
     expect(kinds("tambour", 0.8)).toBe("drum");
     expect(kinds("distributeurs")).toBe("cans");
     expect(kinds("caisse")).toBe("coins");
-    expect(kinds("taxi", 0.7)).toBe("honk");
+    // (les voitures ont leurs propres bruits : game/cars-show.ts)
+    expect(kinds("taxi", 0.7)).toBeNull();
     expect(kinds("chat", 0.3)).toBe("meow");
     // (l'image éclate, pas le meuble)
     expect(kinds("tele")).toBe("screen");

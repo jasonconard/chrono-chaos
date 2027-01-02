@@ -169,7 +169,7 @@ const ALLEY: Readonly<Record<string, string>> = {
   cellar:
     "futs-couches tonneaux caisses tuyaux compteurs rat soupirail bidons poubelles cercueil billets-perdus",
   street:
-    "berline camion cabine kiosque horloge bouche-incendie benne poubelles plaque-egout flaque pompe-essence herbes",
+    "berline taxi camion coupe livraison cabine kiosque horloge bouche-incendie benne poubelles plaque-egout flaque pompe-essence herbes",
   lane: "benne poubelles caisses tonneaux bidons chat gamelles flaque plaque-egout herbes grille-aeration bouche-incendie",
   roof: "chateau-eau pigeonnier verriere lanterneau mitrons tourelle aeration antenne girouette-chat potager bal-chats table-echecs transat parasol lit-camp caisse-assise pigeon panneau-toit",
 };
@@ -217,7 +217,7 @@ const TOKYO: Readonly<Record<string, string>> = {
     "etagere cartons casiers poubelles parapluies horloge affiche-non cuisine benne baquet",
   // (aussi des enseignes : contre un mur, ou pas du tout)
   street:
-    "taxi distributeurs kiosque bac poteau-rue cones flaque plaque-egout poubelles pots chevalet pancarte drapeau-bar drapeau-disques",
+    "taxi mini distributeurs sportive kiosque camionnette bac poteau-rue cones flaque plaque-egout poubelles pots chevalet pancarte drapeau-bar drapeau-disques",
   lane: "echoppe casiers benne poubelles bambou pots chat flaque plaque-egout distributeurs cones drapeau-brochettes drapeau-bains tag-sommeil",
   roof: "clim citerne antenne cheminee panneau-toit fourneau pots banc bac plante casiers",
 };

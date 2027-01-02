@@ -1,4 +1,5 @@
 import { Masonry } from "../sim/masonry";
+import type { CarSpot } from "../sim/cars";
 import type { PaneSpot } from "../sim/glass";
 import { Block, Room, facing } from "../sim/room";
 import { BOW, PAIR, SLING, REVOLVER } from "../sim/weapon";
@@ -31,6 +32,7 @@ import { type Cell, Edge, GROUND, type Grid, Lattice } from "./lattice";
 import { ashore, rimBlocks, voidsOf } from "./rims";
 import { type Box, SHAPES } from "./shapes";
 import { propsIn } from "./breakables";
+import { carsIn } from "./cars";
 import { surprisesOf } from "./surprises";
 import { worksOf } from "./works";
 
@@ -729,6 +731,14 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
     gives: FIRST[arm.slot - 2]!,
   }));
   const { feet, ...surprises } = surprisesOf(plan, lattice, [dx, dz], pickups);
+  const shifted = ({ min, max }: CarSpot["body"]): CarSpot["body"] => ({
+    min: [min[0] + dx, min[1], min[2] + dz],
+    max: [max[0] + dx, max[1], max[2] + dz],
+  });
+  const cars = carsIn(plan).map((car): CarSpot => ({
+    ...{ ...car, x: car.x + dx, z: car.z + dz },
+    ...{ body: shifted(car.body), engine: shifted(car.engine) },
+  }));
   return {
     id: "craft",
     blocks: [...blocks, ...feet],
@@ -754,6 +764,7 @@ export function buildRoom(plan: Blueprint, lattice = new Lattice(plan)): Room {
       x: prop.x + dx,
       z: prop.z + dz,
     })),
+    ...(cars.length > 0 ? { cars } : {}),
     panes: panes.map((pane) => ({
       ...pane,
       x: pane.x + dx,

@@ -6,7 +6,7 @@ Le jeu a y vers le haut et z vers le sud ; Blender a z vers le haut : (x, y, z) 
 import json,math,os,sys
 import bpy
 from mathutils import Matrix,Vector as V
-HERE=os.path.dirname(os.path.abspath(__file__)); ARGS=sys.argv[sys.argv.index('--')+1:]
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); ARGS=sys.argv[sys.argv.index('--')+1:]
 LOTS=json.load(open(ARGS[0])); OUT=ARGS[1]; SIZE=int(ARGS[2]) if len(ARGS)>2 else 256
 bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
 KIT={}
@@ -36,6 +36,12 @@ had=set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(HERE,
 next(n for n in sheet.node_tree.nodes if n.type=='TEX_IMAGE').image=bpy.data.images.load(os.path.abspath(os.path.join(HERE,'..','..','src','assets','kit','karaoke.webp')))
 for o in [o for o in bpy.data.objects if o not in had and o.type=='MESH']:
     if o.name.startswith('karaoke/'): KIT[o.name]=o; o.data.materials.clear(); o.data.materials.append(sheet)   # (tout vient du kit : la carte ne partage pas ses pieces)
+# (les voitures n'ont pas d'image : la couleur de leurs sommets, et celles des kits plutot que celles des cartes)
+import voitures
+TOLE=voitures.painted()
+for era,names in voitures.CARS.items():
+    for n in names:
+        o=next(o for o in bpy.data.objects if o.name==era+'/'+n); KIT[o.name]=o; o.data.materials.clear(); o.data.materials.append(TOLE)
 for o in bpy.data.objects: o.hide_render=True
 w=bpy.data.worlds.new('ciel'); sc.world=w; w.use_nodes=True; sky=w.node_tree.nodes['Background'].inputs; sky[0].default_value=(.9,.88,.92,1); sky[1].default_value=.8
 for force,sens in((3.2,(.65,.1,.5)),(.8,(1.0,0,-2.0))): l=bpy.data.objects.new('l',bpy.data.lights.new('l','SUN')); l.data.energy=force; l.data.angle=.2; l.rotation_euler=sens; sc.collection.objects.link(l)

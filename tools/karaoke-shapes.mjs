@@ -29,6 +29,16 @@ export const karaokeShapes = ({ disc }) => {
         hull: [-2, 0, -0.3, 2, 1.9, 0.3],
         boxes: [[-2, 0, -0.12, 2, 1.9, 0.12]],
       },
+      // (la bibliothèque les a amincis depuis ; le kit les a gardés tels quels)
+      echoppe: {
+        hull: [-1.1, 0, -0.9, 1.1, 2.4, 0.9],
+        boxes: [
+          [-1.1, 0, -0.9, 1.1, 1.036, 0.682],
+          [-1.045, 1.036, -0.9, 1.1, 2.073, 0.464],
+          [-1.1, 2.073, -0.9, 1.1, 2.4, 0.9],
+        ],
+      },
+      kiosque: block(-1.145, 0, -1, 1.145, 2.42, 1),
       fourneau: block(-1.5, 0, -1.08, 1.5, 1.13, 1.08),
       // La tête, puis les bras, dont on ne passe pas entre les bouts
       pieuvre: {

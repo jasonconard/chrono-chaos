@@ -74,7 +74,7 @@ export class VisitScene {
     const wardrobe = new Wardrobe();
     // (les armes et les figurants ne se chargent que s'il y en a à montrer)
     const [view, arsenal] = await Promise.all([
-      CraftView.load(craft, eras),
+      CraftView.load(craft, eras, true),
       craft.plan.arms.length > 0
         ? Arsenal.load("assets/weapons/arsenal.glb")
         : null,

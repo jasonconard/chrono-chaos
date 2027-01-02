@@ -1,6 +1,6 @@
 import { STRIDE } from "./bake";
 import { type Blueprint, type Hall, type Thing } from "./blueprint";
-import { breaks } from "./breakables";
+import { isApart } from "./cars";
 import { isExtra } from "./extras";
 import { shiftOf } from "./build-room";
 import { kitOnDisk } from "./kit-on-disk";
@@ -110,13 +110,13 @@ describe("cacher un objet soudé", () => {
     "retire exactement ses triangles : %s",
     (_, plan) => {
       const { zones, shade } = bake(plan);
-      // Chacun est quelque part, et une seule fois, sauf ce qui se casse ou qui vit
+      // Chacun est quelque part, et une seule fois, sauf ce qui se casse, roule ou vit
       const owned = zones.flatMap(({ spans }) =>
         Array.from(spans).filter((_, k) => k % 3 === 0),
       );
       expect(owned.sort((a, b) => a - b)).toEqual(
         plan.things!.flatMap((thing, k) =>
-          breaks(thing) || isExtra(thing) ? [] : [k],
+          isApart(thing) || isExtra(thing) ? [] : [k],
         ),
       );
       for (const zone of [...zones, shade]) {

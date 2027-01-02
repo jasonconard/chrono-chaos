@@ -15,7 +15,7 @@ import { Arsenal } from "../render/arsenal";
 import { ArrowsView } from "../render/arrows-view";
 import { BombsView } from "../render/bombs-view";
 import { ALLEY_LAMPS, AlleyView } from "../render/alley-view";
-import { CarsView } from "../render/cars-view";
+import { type CarLight, CarsView } from "../render/cars-view";
 import { Flames } from "../render/flames";
 import { PlumeView } from "../render/plume-view";
 import { CAR } from "../sim/cars";
@@ -155,6 +155,17 @@ const HEAVY = 0.6;
 /** Les lampes d'une carte, pour éclairer ce que le jeu y pose */
 const lampsOf = ({ id }: World["room"]) =>
   id === "alley" ? ALLEY_LAMPS : id === "karaoke" ? KARAOKE_LAMPS : [];
+
+/** Ce qui éclaire ses voitures : une carte de l'éditeur a sa propre lumière, calculée avec elle */
+async function carLight(
+  { room }: World,
+  decor: Promise<Decor> | null,
+): Promise<CarLight> {
+  const made = room.id === "craft" && (await decor);
+  return made instanceof CraftView
+    ? { glow: made.glow }
+    : { lamps: lampsOf(room) };
+}
 
 /** Le décor de cette arène ; aucun à l'entraînement */
 function dress({ room, siege }: World): Promise<Decor> | null {
@@ -601,6 +612,7 @@ export class Shooting {
   static async load(stage: Stage, world: World): Promise<Shooting> {
     const arsenal = await Arsenal.load("assets/weapons/arsenal.glb");
     const { cars, room } = world;
+    const scene = dress(world);
     const [hands, targets, decor, troupe, extras, wards, parked] =
       await Promise.all([
         styleOf(world.me).then((style) =>
@@ -610,12 +622,17 @@ export class Shooting {
           "assets/props/target.glb",
           world.drill ? [] : world.targets,
         ),
-        dress(world),
+        scene,
         Troupe.load(stage, world, arsenal),
         extrasFor(craftOf(world.room)?.plan),
         world.wards && WardsView.load("assets/karaoke/ofuda.png", world.wards),
         cars.length > 0 &&
-          CarsView.load("assets/vehicles", cars, lampsOf(room), room.blocks),
+          CarsView.load(
+            "assets/vehicles",
+            cars,
+            carLight(world, scene),
+            room.blocks,
+          ),
       ]);
     const made = new Shooting(
       ...([stage, world, hands, arsenal] as const),

@@ -22,6 +22,8 @@ export interface CarSpot {
   readonly z: number;
   /** Où est l'avant */
   readonly nose: NonNullable<Block["rise"]>;
+  /** Son angle exact (rad), quand elle n'est pas garée tout droit (éditeur) */
+  readonly yaw?: number;
   /** Le modèle, à cette échelle ; sans elle, 1 */
   readonly scale?: number;
   /** Un peu plus bas que le sol : ses blocs y descendent parfois */

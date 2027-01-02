@@ -349,9 +349,9 @@ export const TOKYO: Skin = {
     alley: tokyo("flaque pots plaque-egout flaque pots plante"),
   },
   covers: tokyo(
-    "bac taxi distributeurs lampadaire kiosque lampadaire echoppe bac lampadaire bambou",
+    "bac taxi distributeurs lampadaire kiosque lampadaire mini echoppe lampadaire bac sportive lampadaire bambou",
   ),
-  lone: tokyo("taxi kiosque echoppe"),
+  lone: tokyo("taxi kiosque mini echoppe sportive camionnette"),
   yards: ["karaoke/distributeurs", "karaoke/echoppe", "karaoke/plantes"],
   large: tokyo(
     "lampadaire lampadaire bac lampadaire benne lampadaire poteau-rue taxi lampadaire",

@@ -19,8 +19,8 @@ export type ReactionKind =
   | ("coins" | "suds" | "drum" | "trash" | "meow" | "coo")
   /** Sur la planète : du sable, du plasma, des œufs, des spores, une radio qui grésille */
   | ("sand" | "goo" | "gloop" | "spores" | "static")
-  /** À Tokyo : une peluche, une canette, des pixels, et un taxi vexé */
-  | ("plush" | "cans" | "arcade" | "honk");
+  /** À Tokyo : une peluche, une canette et des pixels */
+  | ("plush" | "cans" | "arcade");
 
 interface Trait {
   readonly kind: ReactionKind;
@@ -139,7 +139,6 @@ export const REACTIONS: Traits = {
   "karaoke/distributeurs": [{ kind: "cans" }],
   "karaoke/frigos": [{ kind: "cans" }],
   "karaoke/caisse": [{ kind: "coins" }],
-  "karaoke/taxi": [{ kind: "honk" }],
   "karaoke/chat": [
     { kind: "meow", box: [-0.165, -0.005, -0.372, 0.165, 0.55, 0.165] },
   ],

@@ -5,11 +5,13 @@ import {
   Group,
   Mesh,
   MeshLambertNodeMaterial,
+  type Node,
 } from "three/webgpu";
 import {
   attribute,
   cameraPosition,
   color,
+  float,
   fract,
   mix,
   normalWorld,
@@ -20,13 +22,16 @@ import {
   step,
   uv,
   vec2,
+  vec4,
 } from "three/tsl";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { BRIGHT, CIRCUITS, STRIDE, TONE } from "../craft/bake";
 import type { Car, CarModel, CarSpot } from "../sim/cars";
 import { castRay } from "../sim/ray";
 import type { Block } from "../sim/room";
 import { disposeTree } from "./dispose";
 import type { Lamp } from "./neon";
+import type { Glow } from "./works/matter";
 
 /** Jusqu'où porte une lampe (m), et sa force : la formule de design/alley/alley.py */
 const REACH = 13;
@@ -53,6 +58,16 @@ interface Shine {
   readonly seen: readonly number[];
 }
 
+/** Ce qui les éclaire : les lampes d'une carte du jeu, ou la lumière calculée d'une carte de l'éditeur */
+export type CarLight =
+  { readonly lamps: readonly Lamp[] } | { readonly glow: Glow };
+
+/** La lumière sur chaque sommet d'une voiture, pour `bodywork` */
+type Lit = (
+  mesh: Mesh,
+  model: BufferGeometry,
+) => Readonly<Record<string, BufferAttribute>>;
+
 /**
  * Les voitures garées (design/vehicles) : neuves ou abîmées, un draw call chacune, et
  * seulement si on la voit. Les lampes de la carte les éclairent, calculées une fois.
@@ -60,7 +75,7 @@ interface Shine {
 export class CarsView {
   readonly root = new Group();
   private readonly bodies: readonly Mesh[];
-  private readonly shines: readonly (readonly Shine[])[];
+  private readonly lights: readonly Lit[];
   private readonly shown: boolean[];
   /** Demi-longueur et demi-largeur : ce qui touche encore le sol quand elle penche (m) */
   private readonly spans: readonly (readonly [number, number])[];
@@ -68,23 +83,30 @@ export class CarsView {
   private constructor(
     private readonly cars: readonly Car[],
     private readonly shapes: ReadonlyMap<CarModel, Shape>,
-    lamps: readonly Lamp[],
+    light: CarLight,
     blocks: readonly Block[],
   ) {
-    const material = bodywork();
-    this.shines = cars.map(({ spot }) => shinesOn(spot, lamps, blocks));
+    const glow = "glow" in light ? light.glow : null;
+    const material = bodywork(glow);
+    this.lights = cars.map(({ spot }): Lit => {
+      if ("glow" in light) {
+        return bakedOn(spot, light.glow);
+      }
+      const shines = shinesOn(spot, light.lamps, blocks);
+      return (mesh, model) => ({ lamps: lampsOn(mesh, model, shines) });
+    });
     this.shown = cars.map(({ mode }) => mode === "wreck");
     this.spans = cars.map(({ spot: { body, nose } }) => {
       const [x, z] = [0, 2].map((k) => (body.max[k]! - body.min[k]!) / 2);
       return nose[0] === "x" ? [x! * 0.65, z! * 0.9] : [z! * 0.65, x! * 0.9];
     });
     this.bodies = cars.map((car, i) => {
-      const { x, y, z, nose, scale = 1 } = car.spot;
+      const { x, y, z, nose, yaw, scale = 1 } = car.spot;
       const mesh = new Mesh(new BufferGeometry(), material);
       mesh.position.set(x, y, z);
       // (elle pique et roule dans son propre repère)
       mesh.rotation.order = "YZX";
-      mesh.rotation.y = TURNS[nose];
+      mesh.rotation.y = yaw ?? TURNS[nose];
       mesh.scale.setScalar(scale);
       mesh.updateMatrixWorld();
       mesh.receiveShadow = true;
@@ -97,7 +119,7 @@ export class CarsView {
   static async load(
     url: string,
     cars: readonly Car[],
-    lamps: readonly Lamp[],
+    light: CarLight | Promise<CarLight>,
     blocks: readonly Block[],
   ): Promise<CarsView> {
     const loader = new GLTFLoader();
@@ -117,7 +139,7 @@ export class CarsView {
         return [model, { whole: whole!, wreck: wreck! }];
       }),
     );
-    return new CarsView(cars, new Map(shapes), lamps, blocks);
+    return new CarsView(cars, new Map(shapes), await light, blocks);
   }
 
   update(sways: readonly Sway[]): void {
@@ -154,7 +176,9 @@ export class CarsView {
       geometry.setAttribute(name, values);
     }
     geometry.boundingSphere = model.boundingSphere;
-    geometry.setAttribute("lamps", lampsOn(mesh, model, this.shines[i]!));
+    for (const [name, values] of Object.entries(this.lights[i]!(mesh, model))) {
+      geometry.setAttribute(name, values);
+    }
     mesh.geometry.dispose();
     mesh.geometry = geometry;
   }
@@ -295,11 +319,86 @@ function lampsOn(
   return out;
 }
 
+/** Où l'on lit la lumière calculée, autour de la carrosserie, en part de sa taille */
+const WAYS = [-1, 0, 1] as const;
+const SIDES = [-1, 1] as const;
+
+/**
+ * La lumière d'une carte de l'éditeur, lue en six points et fondue d'un sommet à l'autre :
+ * ses quatre circuits de lampes (`lamps`), leur teinte et la part de ciel (`tone`).
+ */
+export function bakedOn(
+  { body: { min, max }, x, y, z, yaw = 0, scale = 1 }: CarSpot,
+  { nearby }: Pick<Glow, "nearby">,
+): Lit {
+  const [a, b] = [(max[0] - min[0]) / 2, (max[2] - min[2]) / 2];
+  const [long, wide] = [Math.max(a, b), Math.min(a, b) + 0.15];
+  const [cos, sine] = [Math.cos(yaw), Math.sin(yaw)];
+  const found = new Float32Array(STRIDE);
+  const points = SIDES.flatMap((side) =>
+    WAYS.map((way) => {
+      const [u, v] = [way * long * 0.8, side * wide];
+      nearby.at(
+        ...([x + u * cos + v * sine, y + 0.8 * scale] as const),
+        ...([z + v * cos - u * sine, found] as const),
+      );
+      const [sky, ...rest] = found;
+      const lamps = rest.slice(0, CIRCUITS);
+      return [
+        ...lamps.map((one) => Math.min(1, one / BRIGHT)),
+        ...[found[TONE]!, found[TONE + 1]!, found[TONE + 2]!],
+        Math.min(1, sky!),
+      ];
+    }),
+  );
+  return (_, model) => {
+    const place = model.getAttribute("position");
+    const [lamps, tone] = [0, 1].map(
+      () => new BufferAttribute(new Float32Array(place.count * 4), 4),
+    );
+    for (let i = 0; i < place.count; i++) {
+      const way = clamp((place.getX(i) * scale) / (long * 0.8), -1, 1);
+      const side = clamp(0.5 + (place.getZ(i) * scale) / (2 * wide), 0, 1);
+      const back = way < 0 ? 0 : 1;
+      const along = way - back + 1;
+      for (let k = 0; k < 8; k++) {
+        const row = (from: number) =>
+          points[from + back]![k]! * (1 - along) +
+          points[from + back + 1]![k]! * along;
+        const value = row(0) * (1 - side) + row(3) * side;
+        (k < 4 ? lamps! : tone!).setComponent(i, k % 4, value);
+      }
+    }
+    return { lamps: lamps!, tone: tone! };
+  };
+}
+
+const clamp = (v: number, low: number, high: number) =>
+  Math.max(low, Math.min(high, v));
+
+/** Au fond d'une pièce sans fenêtre, comme sur ses murs (craft-view.ts) */
+const INDOORS = 0.16;
+/** Une lampe de l'éditeur compte davantage que dans `FORCE` */
+const SOFT = 0.7;
+
+/** Ce que les lampes envoient à ce point, et ce qu'il y reste du ciel */
+function lightOf(glow: Glow | null): readonly [Node<"vec3">, Node<"float">] {
+  if (!glow) {
+    return [attribute<"vec3">("lamps", "vec3"), float(1)];
+  }
+  const tone = attribute<"vec4">("tone", "vec4");
+  const [one, two, three, four] = glow.power;
+  const force = attribute<"vec4">("lamps", "vec4")
+    .dot(vec4(one!, two!, three!, four!))
+    .mul(glow.bright * SOFT);
+  return [tone.xyz.mul(force), mix(float(INDOORS), float(1), tone.w)];
+}
+
 /** La tôle : sa couleur, un grain, ses lumières, et le ciel qui glisse sur ce qui brille */
-function bodywork(): MeshLambertNodeMaterial {
+function bodywork(glow: Glow | null): MeshLambertNodeMaterial {
   const material = new MeshLambertNodeMaterial();
   const kept = attribute<"vec4">("color", "vec4");
-  const lamps = attribute<"vec3">("lamps", "vec3");
+  const [lamps, above] = lightOf(glow);
   const cell = uv().mul(64).floor();
   const grain = fract(sin(cell.dot(vec2(12.9898, 78.233))).mul(43758.5453));
   const paint = kept.rgb.pow(2.2).mul(grain.mul(0.1).add(0.9));
@@ -307,7 +406,7 @@ function bodywork(): MeshLambertNodeMaterial {
   const low = smoothstep(0.02, 0.55, positionLocal.y).mul(0.55).add(0.45);
   const under = mix(0.3, 1, smoothstep(-0.9, 0.1, normalWorld.y));
   const held = low.mul(under);
-  const glow = kept.a
+  const lit = kept.a
     .sub(DARK)
     .div(1 - DARK)
     .mul(FULL)
@@ -324,11 +423,20 @@ function bodywork(): MeshLambertNodeMaterial {
   const fresnel = slant.mul(slant).mul(slant).mul(0.75).add(0.16);
   const wax = mix(0.25, 1, gloss);
   material.colorNode = paint.mul(held);
+  material.aoNode = above;
   material.emissiveNode = paint
     .mul(lamps)
     .mul(held)
     .mul(1.75)
-    .add(paint.mul(glow))
-    .add(sky.add(lamps.mul(0.55)).mul(fresnel).mul(wax).mul(held).mul(0.55));
+    .add(paint.mul(lit))
+    .add(
+      sky
+        .mul(above)
+        .add(lamps.mul(0.55))
+        .mul(fresnel)
+        .mul(wax)
+        .mul(held)
+        .mul(0.55),
+    );
   return material;
 }

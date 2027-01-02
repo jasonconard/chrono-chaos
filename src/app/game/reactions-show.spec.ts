@@ -95,10 +95,10 @@ describe("les objets touchés pendant une partie", () => {
   });
 
   it("à Tokyo aussi : la peluche couine, la canette tinte", () => {
-    const kinds = ["plush", "cans", "arcade", "honk"] as const;
+    const kinds = ["plush", "cans", "arcade"] as const;
     const { names, shoot } = setup(kinds.map((kind, i) => one(kind, i * 2)));
     kinds.forEach((_, i) => shoot(i * 2));
-    expect(names()).toEqual(["squeak", "coins", "arcade", "honk"]);
+    expect(names()).toEqual(["squeak", "coins", "arcade"]);
   });
 
   it("un chat boude : plus rien pendant quelques secondes", () => {

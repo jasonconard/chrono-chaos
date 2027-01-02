@@ -458,12 +458,12 @@ export const RUELLE: Skin = {
     alley: alley("herbes flaque plaque-egout herbes flaque grille-aeration"),
   },
   covers: alley(
-    "caisses benne berline reverbere tonneaux kiosque reverbere camion cabine reverbere",
+    "caisses benne berline reverbere tonneaux taxi reverbere camion cabine reverbere coupe kiosque reverbere",
   ),
-  lone: alley("berline camion kiosque cabine"),
+  lone: alley("berline camion taxi kiosque coupe livraison cabine"),
   yards: ["alley/benne"],
   large: alley(
-    "reverbere reverbere reverbere benne reverbere berline reverbere cabine reverbere",
+    "reverbere reverbere reverbere benne reverbere taxi reverbere cabine reverbere",
   ),
   small: alley("plaque-egout flaque gamelles pigeon herbes grille-aeration"),
   // (des lampes, avant tout : il fait nuit)

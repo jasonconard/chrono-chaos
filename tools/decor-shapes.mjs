@@ -15,6 +15,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { format } from "prettier";
 import { KITS, kitSizes } from "./kit-sizes.mjs";
 import { ALLEY_MADE, alleyShapes } from "./alley-shapes.mjs";
+import { CARS, carShapes } from "./car-shapes.mjs";
 import { KARAOKE_MADE, karaokeShapes } from "./karaoke-shapes.mjs";
 import { PLANET_MADE, planetShapes } from "./planet-shapes.mjs";
 import { VILLA_MADE, villaShapes } from "./villa-shapes.mjs";
@@ -936,6 +937,7 @@ const HAND = {
   ...alleyShapes({ disc, feet }),
   ...planetShapes({ disc }),
   ...karaokeShapes({ disc }),
+  ...carShapes(),
 };
 for (const one of Object.values(HAND)) one.boxes = apart(one.boxes);
 for (const key of ["tower/telescope", "tower/velo-appartement"]) {
@@ -1008,6 +1010,7 @@ const known = {
       ...ALLEY_MADE.map((id) => `alley/${id}`),
       ...PLANET_MADE.map((id) => `planet/${id}`),
       ...KARAOKE_MADE.map((id) => `karaoke/${id}`),
+      ...Object.keys(CARS),
     ].map((id) => [
       id,
       { ...HAND[id], boxes: HAND[id].boxes.map((b) => b.map(round)) },

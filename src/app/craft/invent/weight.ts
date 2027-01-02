@@ -1,4 +1,5 @@
 import type { Blueprint, Hall } from "../blueprint";
+import { countOf } from "../cars";
 import { brinkOf, topOf } from "../dresses";
 import { houseOf } from "../house-list";
 import { crosses } from "../lattice";
@@ -11,7 +12,10 @@ const EACH = { floor: 45, roof: 28, wall: 35, rim: 50, merlon: 45 } as const;
 const RIBBED = 1.33;
 
 const furniture = (things: Blueprint["things"] = []): number =>
-  things.reduce((sum, { piece }) => sum + (SIZES[piece]?.[1] ?? 0), 0);
+  things.reduce(
+    (sum, { piece }) => sum + countOf(piece, SIZES[piece]?.[1] ?? 0),
+    0,
+  );
 
 /** Un toit pentu, que rien ne recouvre */
 const pitched = (hall: Hall, halls: readonly Hall[]): boolean => {

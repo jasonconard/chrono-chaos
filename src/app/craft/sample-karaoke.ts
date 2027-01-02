@@ -65,7 +65,7 @@ export const FAUSSE_NOTE: Blueprint = {
   things: [
     ...all(({ things }) => things),
     // L'avenue : de quoi s'abriter, et de quoi lire l'heure qu'il est
-    ...[thing("taxi", 12, 21.4), thing("taxi", 38.6, 23.8, { turn: 180 })],
+    ...[thing("taxi", 12, 21.4), thing("sportive", 38.6, 23.8, { turn: 180 })],
     ...[thing("kiosque", 45.4, 25.8, { turn: 180 }), thing("bac", 20, 25.8)],
     ...[thing("bac", 32, 20.2), leant("distributeurs", "s", 27, 39.4)],
     ...[thing("echoppe", 5.4, 24.6), thing("flaque", 16, 23.6)],

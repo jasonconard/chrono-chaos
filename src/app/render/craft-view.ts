@@ -20,6 +20,7 @@ import {
 import { BRIGHT, shine } from "../craft/bake";
 import type { Blueprint, Era, Thing } from "../craft/blueprint";
 import { breaks } from "../craft/breakables";
+import { isCar } from "../craft/cars";
 import { shiftOf } from "../craft/build-room";
 import { CRAG } from "../craft/cliffs";
 import { isExtra } from "../craft/extras";
@@ -119,6 +120,8 @@ export class CraftView implements Decor {
     /** Le kit, lu à la première retouche seulement */
     private readonly kit: ArrayBuffer,
     horizon: Horizon,
+    /** En visite, rien n'explose : ses voitures sont des objets comme les autres */
+    private readonly visit: boolean,
   ) {
     this.plan = last.plan;
     this.lattice = new Lattice(craft.plan);
@@ -154,6 +157,7 @@ export class CraftView implements Decor {
   static async load(
     craft: Craft,
     eras: readonly Era[] = [],
+    visit = false,
   ): Promise<CraftView> {
     const { report, plan } = craft;
     const start = performance.now();
@@ -173,11 +177,11 @@ export class CraftView implements Decor {
     report.fetch = performance.now() - start;
     const baked = ready ?? (await bake(craft, kit, layout.eras));
     const done = performance.now();
-    const view = new CraftView(craft, baked, map, kit, horizon);
+    const view = new CraftView(craft, baked, map, kit, horizon, visit);
     await view.hang(baked);
     // (sinon, le kit n'a pas à être lu)
     const { gone, fresh } = changesOf(baked.plan, plan);
-    if (gone.length + fresh.length > 0) {
+    if (gone.length + fresh.length + view.missing.length > 0) {
       view.retouch(plan);
     }
     const { zones, ground, rock, samples, lamps } = baked.made;
@@ -410,7 +414,12 @@ export class CraftView implements Decor {
       if (breaks(thing) || isExtra(thing)) {
         return [];
       }
-      const body = lacks(squareOf(thing.x + dx, thing.z + dz), thing);
+      // (une voiture non plus : cars-view.ts ; son ombre, si, avec celles des murs)
+      const car = isCar(thing);
+      if (car && !this.visit) {
+        return [];
+      }
+      const body = car || lacks(squareOf(thing.x + dx, thing.z + dz), thing);
       const shadow = lacks(SHADE, thing);
       return body || shadow ? { thing, body, shadow } : [];
     });

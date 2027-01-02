@@ -309,9 +309,10 @@ function north(): Stamp {
         tube(21, 14.8, level),
         tube(30, 14.8, level),
       ]),
-      // Sur l'avenue : les taxis, et le kiosque contre un rideau baissé
-      ...[thing("taxi", 12, 23.6), thing("taxi", 43, 20.4, at(0, 180))],
-      ...[thing("taxi", 31.4, 23.7), thing("kiosque", 52.2, 18.2)],
+      // Sur l'avenue : les voitures, et le kiosque contre un rideau baissé
+      ...[thing("taxi", 12, 23.6), thing("sportive", 43, 20.4)],
+      ...[thing("mini", 31.4, 23.7, at(0, 180)), thing("kiosque", 52.2, 18.2)],
+      thing("camionnette", 22.6, 20.4),
       ...[thing("pilier", 4, 18.2), thing("pilier", 4, 25.8)],
       // Les enseignes en drapeau
       leant("drapeau-jeux", "n", FRONT, 8.4, 1),

@@ -6,6 +6,7 @@ export const DECORS = [
   ...["accueil", "mangas", "consignes", "table-karaoke", "fauteuils"],
   ...["coussin", "scene", "baquet", "bac", "cartons", "casiers"],
   ...["buvette", "echoppe", "kiosque", "distributeurs", "taxi"],
+  ...["mini", "sportive", "camionnette"],
   ...["benne", "cones", "panneau-toit", "antenne", "cheminee"],
   ...["citerne", "clim", "clim-mur", "auvent", "pilier", "chat"],
   ...["fourneau", "pieuvre", "plafonnier", "lanterne"],

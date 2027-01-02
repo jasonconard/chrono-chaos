@@ -280,14 +280,6 @@ export const RECIPES = {
     ...{ count: 18, every: 0.025, from: "top", out: 0.3, side: 0.6, up: 1.4 },
     ...{ pull: -0.2, most: 1.6, sway: 0.5, lives: 1.8 },
   },
-  /** Un taxi : la fumée au bouchon, et deux coups de klaxon */
-  honk: {
-    shape: () => plain(new IcosahedronGeometry(0.09, 0)),
-    tones: ["#ffffff", "#d8dbe6"],
-    clear: 0.6,
-    ...{ count: 6, every: 0.07, from: "top", out: 0, side: 0.4, up: 0.9 },
-    ...{ pull: -0.5, most: 1.2, sway: 0.3, lives: 1.4, sulks: 1 },
-  },
 } as const satisfies Record<string, Recipe>;
 
 interface Bit {

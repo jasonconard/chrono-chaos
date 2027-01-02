@@ -25,7 +25,7 @@ import { overlaps, placed, solidsOf } from "./thing-box";
 
 /**
  * Pourquoi un objet ne tient pas là ; `uneven` : le sol est trop penché, ou au bord d'une
- * falaise ; `full` : la carte n'en garde pas davantage ; `crowd` : elle a assez de figurants
+ * falaise ; `full` : la carte n'en garde pas davantage ; `crowd` : elle a assez de figurants ou de voitures
  */
 export type ThingRefusal =
   | "outside"

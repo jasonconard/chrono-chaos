@@ -267,14 +267,6 @@ export const REACTION_SOUNDS = {
     wobble([940, 620], 0.34, 0.32, [9, 0.05], 0.43),
     hiss(1900, 0.4, 0.06, 0.28, 1.4),
   ],
-  /** Un taxi pas libre, et qui le dit : deux coups de klaxon */
-  honk: [
-    ...[0, 0.24].flatMap((delay, i) => [
-      wobble([415, 410], 0.14 + i * 0.32, 0.36, [64, 0.03], delay),
-      wobble([523, 517], 0.14 + i * 0.32, 0.3, [64, 0.03], delay),
-      wobble([1046, 1034], 0.12 + i * 0.3, 0.07, [64, 0.03], delay),
-    ]),
-  ],
   /** Une borne d'arcade s'affole : elle monte, elle monte, et c'est perdu */
   arcade: [
     ...row(7, [0, 0.36], (delay, i) =>

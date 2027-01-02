@@ -1,6 +1,7 @@
 import { type Blueprint, type Horizon, type Mood, STOREY } from "./blueprint";
 import { shiftOf } from "./build-room";
 import { CAPS } from "./caps";
+import { countOf } from "./cars";
 import { landOf } from "./cliffs";
 import { soften } from "./contact";
 import { weightOf } from "./extras";
@@ -132,7 +133,7 @@ export function modelOf(plan: Blueprint, kit: Kit, shown: Shown): Model {
     ...{ horizon: horizonOf(plan), soils: soilMap(plan) },
     glow: glowOf([...full, ...land], lattice, top),
     triangles: all.reduce(
-      (sum, one) => sum + weigh(shapeOf(kit, one)),
+      (sum, one) => sum + countOf(one.piece, weigh(shapeOf(kit, one))),
       (earth.index.length + (cliffs?.index.length ?? 0)) / 3 + weightOf(plan),
     ),
     shift,

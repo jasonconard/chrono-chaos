@@ -50,7 +50,7 @@ import { fenceDress, fenceKind, fencePieces } from "./fences";
 import { tuftsOf } from "./grass";
 import { SHAPES } from "./shapes";
 import { storeyAt } from "./storeys";
-import { breaks } from "./breakables";
+import { isApart } from "./cars";
 import { isExtra } from "./extras";
 
 /** On garde ce qui est du côté négatif : a·x + b·y + c·z ≤ d, dans le repère de la pièce */
@@ -121,8 +121,8 @@ const PROUD = [1, 1, 1.2] as const;
 /**
  * La liste des pièces à souder pour dessiner une carte, dans le repère du monde. Elle
  * ne lit que la grille (lattice.ts), comme les blocs : on touche ce qu'on voit. `leaves` :
- * les battants aussi, fermés, et ce qui se casse ; en jeu, cela bouge et se dessine à part
- * (doors.ts, breakables.ts).
+ * les battants aussi, fermés, ce qui se casse et les voitures ; en jeu, cela bouge et se dessine à part
+ * (doors.ts, breakables.ts, cars.ts).
  */
 export const placePieces = (lattice: Lattice, leaves = false): Placed[] =>
   settled(new Placer(lattice, postsOf(lattice), null, leaves));
@@ -215,7 +215,7 @@ class Placer {
     this.placed.push(...placeHouses(plan, this.cut, this.leaves));
     plan.things?.forEach((thing, at) => {
       // (les figurants bougent : render/extras/)
-      if (!isExtra(thing) && (this.leaves || !breaks(thing))) {
+      if (!isExtra(thing) && (this.leaves || !isApart(thing))) {
         this.thing(thing, at);
       }
     });

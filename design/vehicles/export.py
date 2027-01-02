@@ -5,7 +5,7 @@ Positions sur 16 bits, normales sur 8. La couleur est celle du sommet, puissance
 import json,os,struct,sys
 import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE); OUT=os.path.join(HERE,'..','..','src','assets','vehicles'); os.makedirs(OUT,exist_ok=True)
-import bpy,models
+import bpy,models,ras
 GLOW=[0,1.6,.7,4,.5]
 def shape(o):
     me=o.data; me.calc_loop_triangles(); M=o.rotation_euler.to_matrix(); tint=me.color_attributes['tint'].data; uv=me.uv_layers['UVMap'].data; N=me.corner_normals; seen={}; V=[]; I=[]
@@ -16,7 +16,7 @@ def shape(o):
             key=(round(p.x*4096),round(p.z*4096),round(-p.y*4096),*(round(max(-1,min(1,q))*127) for q in(n.x,n.z,-n.y)),*(round(max(0,min(1,q))*255) for q in c[:3]),a,round(u[0]*256)%16384,round(u[1]*256)%16384)
             if key not in seen: seen[key]=len(V); V.append(key)
             I.append(seen[key])
-    return np.array(V),np.array(I,'<u2'),len(I)//3
+    I=np.array(I,'<u2'); V,left=ras.lifted(np.array(V),I); print('AU RAS',round(left*1e4),'cm2'); return V,I,len(I)//3
 names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else list(models.ALL)
 for name in names:
     body=b''; views=[]; acc=[]; meshes=[]; nodes=[]; tris=[]
