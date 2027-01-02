@@ -1,0 +1,31 @@
+{
+  "kind": "generate",
+  "title": "vapeur",
+  "original_idea": "",
+  "audio_type": "sfx",
+  "prompt": "",
+  "prompt_used": "TrackType: SFX, steampunk steam-powered cannon gun, sudden pressure release thump, then short hissing steam exhaust, brass valve clank, heavy pneumatic thud, white steam hiss, close microphone, dry.",
+  "sound_fields": {
+    "source": "steampunk steam-powered cannon gun",
+    "action": "sudden pressure release thump, then short hissing steam exhaust",
+    "material": "brass valve clank, heavy pneumatic thud, white steam hiss",
+    "space": "close microphone, dry"
+  },
+  "bpm": null,
+  "seconds": 2.0,
+  "negative_prompt": null,
+  "cfg": 1.0,
+  "steps": 8,
+  "variations": 3,
+  "seed": 302,
+  "candidate": 3,
+  "file": "vapeur_v3.wav",
+  "sample_rate": 44100,
+  "bit_depth": 24,
+  "created": "2027-01-02T08:38:37",
+  "backend": "sa3-mlx",
+  "model": "sm-sfx + same-s",
+  "peak_dbfs": -2.39,
+  "raw_peak_dbfs": -2.39,
+  "ceiling_gain_db": 0.0
+}

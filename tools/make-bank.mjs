@@ -71,6 +71,23 @@ const CARS = {
   embers: ["mac/auto-epave_v1", 5.2],
 };
 
+/** Les coups de feu : prise, début et durée (s), choisis à l'écoute ; trois coups de vapeur */
+const GUNS = {
+  pump: ["freesound/pompe-427595", 0.052, 1.5],
+  sawed: ["freesound/canon-scie-473846", 0, 1.5],
+  nine: ["freesound/neuf-427592", 0.121, 0.9],
+  burst: ["freesound/mitrailleuse-212601", 0, 0.3],
+  assault: ["freesound/kalachnikov-386845", 0, 0.3],
+  sniper: ["freesound/precision-369782", 0.006, 1.88],
+};
+const PUFFS = [
+  ["mac/arme-vapeur_v1", 0.055, 1.2],
+  ["mac/arme-vapeur_v2", 0.054, 1.2],
+  ["mac/arme-vapeur_v3", 0.002, 1.2],
+];
+/** Force d'un coup de feu, sur ses 120 ms les plus fortes : celle du revolver */
+const BANG = 0.18;
+
 /** Les voix des morts-vivants (tools/make-groans.mjs), choisies à l'écoute */
 const GROANS = {
   suaire: { rale: "rale-3", gag: "gag" },
@@ -123,6 +140,17 @@ const breathing = (data) => {
   return Math.min(BREATH / loud[Math.floor(loud.length * 0.92)], leveled(data));
 };
 
+/** De quoi donner à tous les coups de feu la même force à l'oreille */
+const banging = (data) => {
+  const size = Math.round(RATE * 0.12);
+  let [sum, most] = [0, 0];
+  data.forEach((v, i) => {
+    sum += v * v - (i < size ? 0 : data[i - size] ** 2);
+    most = Math.max(most, sum);
+  });
+  return BANG / Math.sqrt(most / size);
+};
+
 const pcm = [];
 let at = 0;
 function add(name, [from, to], level = leveled, effect = "") {
@@ -142,7 +170,7 @@ function add(name, [from, to], level = leveled, effect = "") {
   const size = level(data);
   // (même volume pour tous, et des bords qui ne claquent pas)
   const edge = RATE * 0.02;
-  const start = level === leveled ? 1e-9 : edge;
+  const start = level === breathing ? edge : 1e-9;
   const clip = data.map(
     (v, i) => v * size * Math.min(1, i / start, (data.length - i) / edge),
   );
@@ -205,6 +233,12 @@ const dents = DENTS.map(([name, to]) => add(name, [0, to]));
 const cars = Object.fromEntries(
   Object.entries(CARS).map(([key, [name, to]]) => [key, add(name, [0, to])]),
 );
+const shot = ([name, from, length]) =>
+  add(name, [from, from + length], banging);
+const guns = Object.fromEntries(
+  Object.entries(GUNS).map(([key, take]) => [key, shot(take)]),
+);
+const puffs = PUFFS.map(shot);
 
 const input = Buffer.concat(pcm.map((part) => Buffer.from(part.buffer)));
 const done = spawnSync(
@@ -261,6 +295,11 @@ export const GROANS = ${JSON.stringify(groans)} as const satisfies Record<string
 export const DENTS = ${JSON.stringify(dents)} as const satisfies readonly Clip[];
 
 export const CARS = ${JSON.stringify(cars)} as const satisfies Record<string, Clip>;
+
+/** Les coups de feu, tous de la même force, et trois coups du fusil à vapeur */
+export const GUNS = ${JSON.stringify(guns)} as const satisfies Record<string, Clip>;
+
+export const PUFFS = ${JSON.stringify(puffs)} as const satisfies readonly Clip[];
 `,
 );
 console.log(`${at.toFixed(1)} s de sons`);

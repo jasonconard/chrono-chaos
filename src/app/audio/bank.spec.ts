@@ -1,4 +1,4 @@
-import { CRIES, Clip, EFFECTS } from "./bank";
+import { CARS, CRIES, Clip, EFFECTS, GUNS, PUFFS } from "./bank";
 import { CASTS } from "../sim/cast";
 import { other } from "./sounds";
 import { voiceOf } from "./voices";
@@ -13,12 +13,21 @@ describe("banque de sons", () => {
 
   it("ne fait pas se chevaucher deux sons", () => {
     const cries = Object.values(CRIES).flatMap((c) => [...c.hit, ...c.fall]);
-    const all: Clip[] = [...Object.values(EFFECTS), ...cries];
+    const all: Clip[] = [
+      ...[...Object.values(EFFECTS), ...cries, ...Object.values(CARS)],
+      ...[...Object.values(GUNS), ...PUFFS],
+    ];
     all.sort((a, b) => a[0] - b[0]);
     all.slice(1).forEach(([at], i) => {
       const [before, length] = all[i]!;
       expect(at).toBeGreaterThan(before + length);
     });
+  });
+
+  it("garde court un coup de mitraillette : il en part dix par seconde", () => {
+    for (const [, length] of [GUNS.burst, GUNS.assault]) {
+      expect(length).toBeLessThan(0.35);
+    }
   });
 });
 

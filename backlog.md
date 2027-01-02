@@ -7,7 +7,7 @@ Ce qui reste à faire ou à essayer. Ce qui est terminé passe dans [l'historiqu
 | Sujet | Détail |
 | --- | --- |
 | Mode Histoire | À cadrer, sans date. L'infiltration en a posé les bases |
-| Varier les tirs | Un vrai son par famille d'armes, en commençant par le fusil à pompe |
+| Varier les tirs | Dix armes ont leur propre coup de feu depuis le 2 janvier 2027. Restent le silex, le mousquet et le tromblon, qui ont celui du revolver ralenti : des sons à choisir |
 | Plus de quatre joueurs | Sans date. Limite dans `PLAYERS` (`src/app/net/config.ts`) et `GUESTS` (`tools/worker/worker.js`) ; mesurer d'abord la connexion de l'hôte |
 
 ## Petits défauts
@@ -76,7 +76,7 @@ Codé et testé par la machine : il manque ton avis.
 | Sujet | À regarder |
 | --- | --- |
 | Se hisser et le double saut | Au pouce, à la manette et au casque. Les bots qui sautent d'un toit à l'autre : à voir en jeu |
-| À l'oreille | Les bruits de pas sur les neuf sols, et le lecteur de musique : menus, chaque carte, et changer en pause ([plan](docs/plans/2026-12-31-lecteur-de-musique.md)) |
+| À l'oreille | Les coups de feu de dix armes : volume entre elles, et les mitraillettes en rafale. Les bruits de pas sur les neuf sols, et le lecteur de musique : menus, chaque carte, et changer en pause ([plan](docs/plans/2026-12-31-lecteur-de-musique.md)) |
 | Menus à la manette | Tout parcourir à la croix et au stick, A, B, L1, R1 et Start ; la sélection se voit toujours ; pas de « Rejouer » par mégarde. « Votre envie » aussi |
 | Profil | Le clavier du téléphone ne cache pas le champ du nom ; chiffres et records justes après une partie |
 | iPhone et iPad | La page ne zoome plus, dans Safari et depuis l'icône ; les listes défilent, et l'éditeur se zoome toujours à deux doigts |

@@ -56,6 +56,13 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | Souffle des hommes jeunes ou âgés (`souffle-homme-554906.mp3`) | Freesound, « Male_Breath_Scared_Frozen_Loop_Stereo.wav » de Nox_Sound, https://freesound.org/s/554906/, pris le 23 décembre 2026 | CC0 |
 | Souffle des femmes fortes ou mûres (`souffle-femme-151215.mp3`) | Freesound, « Female Breathing Heavily (2) » de OwlStorm, https://freesound.org/s/151215/, pris le 23 décembre 2026 | CC0 |
 | Souffle des femmes jeunes (`souffle-femme-235586-propre.mp3`) | Freesound, « Girl_Gasp_Heavy_Breathing.wav » de tcrocker68, https://freesound.org/s/235586/, pris le 23 décembre 2026, nettoyé par `tools/clean-breath.mjs` | CC0 |
+| Fusil à pompe (`pompe-427595.mp3`) | Freesound, « 20 gauge shotgun gunshot » de michorvath, https://freesound.org/s/427595/, pris le 2 janvier 2027 | CC0 |
+| Canon scié (`canon-scie-473846.mp3`) | Freesound, « Shotgun Shot 03.wav » de LilMati, https://freesound.org/s/473846/, pris le 2 janvier 2027 | CC0 |
+| Pistolets 9 mm, d'aviateur, parapluie-fusil (`neuf-427592.mp3`) | Freesound, « 9mm pistol shot » de michorvath, https://freesound.org/s/427592/, pris le 2 janvier 2027 | CC0 |
+| Tommy gun et mitraillettes (`mitrailleuse-212601.mp3`) | Freesound, « Machine Gun 001 - single shot.ogg » de pgi, https://freesound.org/s/212601/, pris le 2 janvier 2027 | CC0 |
+| Kalachnikov (`kalachnikov-386845.mp3`) | Freesound, « Single Gunshot 5.2.wav » de morganpurkis, https://freesound.org/s/386845/, pris le 2 janvier 2027 | CC0 |
+| Fusil de précision (`precision-369782.mp3`) | Freesound, « Single Gunshot.wav » de morganpurkis, https://freesound.org/s/369782/, pris le 2 janvier 2027 | CC0 |
+| Fusil à vapeur, trois coups (`design/sounds/mac/arme-vapeur_v*`) | Audio Studio 1.3.1, Stable Audio 3 `sm-sfx`, 2 janvier 2027 | Stability AI Community License |
 | Autres bruitages du jeu | Calculés dans `src/app/audio/sounds.ts` | À nous |
 | Sons des menus | Calculés dans `src/app/audio/ui-sounds.ts` | À nous |
 | Corbeau, brouhaha du saloon, explosion, souffle des hommes virils (`design/sounds/mac/`) | Audio Studio 1.3.1, Stable Audio 3 `sm-sfx`, 23 décembre 2026 | Stability AI Community License : usage commercial permis sous 1 M$ de revenus annuels |

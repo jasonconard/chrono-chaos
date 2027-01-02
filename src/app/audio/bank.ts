@@ -271,3 +271,19 @@ export const CARS = {
   scrap: [184.1544, 2.1],
   embers: [186.3744, 5.2],
 } as const satisfies Record<string, Clip>;
+
+/** Les coups de feu, tous de la même force, et trois coups du fusil à vapeur */
+export const GUNS = {
+  pump: [191.6944, 1.5],
+  sawed: [193.3144, 1.5],
+  nine: [194.9344, 0.9],
+  burst: [195.9544, 0.3],
+  assault: [196.3744, 0.3],
+  sniper: [196.7944, 1.88],
+} as const satisfies Record<string, Clip>;
+
+export const PUFFS = [
+  [198.7944, 1.2],
+  [200.1144, 1.2],
+  [201.4344, 1.2],
+] as const satisfies readonly Clip[];

@@ -15,6 +15,8 @@ import {
   Clip,
   DENTS,
   EFFECTS,
+  GUNS,
+  PUFFS,
   RELOAD,
   WHIZZES,
   GROANS,
@@ -48,9 +50,8 @@ export type Report =
   | "loose"
   | "snap"
   | "shot"
-  | "crack"
   | "boom"
-  | "rattle"
+  | ("pump" | "sawed" | "nine" | "burst" | "assault" | "sniper" | "steam")
   | "zap"
   | "spell"
   | "squirt"
@@ -220,6 +221,7 @@ export class Sounds {
   private humming: Humming | null = null;
   private lastWhiz = -1;
   private lastDent = -1;
+  private lastPuff = -1;
   private lastWade = -1;
   private quiet = false;
   /** Sortie du son en cours de fabrication */
@@ -569,25 +571,47 @@ export class Sounds {
     this.clip(EFFECTS.shot, 1.2, 0, 0.95 + Math.random() * 0.1);
   }
 
-  /** Pistolet ou fusil sec */
-  private crack(): void {
-    this.clip(EFFECTS.shot, 0.9, 0, 1.25 + Math.random() * 0.12);
-    this.click(0, 1800, 0.6);
+  /** Un coup de feu enregistré : presque la même hauteur à chaque fois */
+  private bang(gun: keyof typeof GUNS, volume: number): void {
+    this.clip(GUNS[gun], volume, 0, 0.96 + Math.random() * 0.08);
   }
 
-  /** Tromblon, mousquet, fusil à pompe : grave et long */
+  private pump(): void {
+    this.bang("pump", 1.4);
+  }
+
+  private sawed(): void {
+    this.bang("sawed", 1.5);
+  }
+
+  private nine(): void {
+    this.bang("nine", 1.05);
+  }
+
+  /** Les automatiques, plus bas : il en part dix par seconde */
+  private burst(): void {
+    this.bang("burst", 0.8);
+  }
+
+  private assault(): void {
+    this.bang("assault", 0.95);
+  }
+
+  private sniper(): void {
+    this.bang("sniper", 1.5);
+  }
+
+  /** Le fusil à vapeur : jamais deux fois la même bouffée de suite */
+  private steam(): void {
+    this.lastPuff = other(PUFFS.length, this.lastPuff, Math.random);
+    this.clip(PUFFS[this.lastPuff]!, 1.3, 0, 0.96 + Math.random() * 0.08);
+  }
+
+  /** Silex, mousquet et tromblon : grave et long */
   private boom(): void {
     this.clip(EFFECTS.shot, 1.2, 0, 0.72 + Math.random() * 0.06);
     this.noise({ length: 0.4, frequency: 420, volume: 0.9 });
     this.tone(110, 40, 0.3, 0.7);
-  }
-
-  /** Un coup d'arme automatique : court, il y en a dix par seconde */
-  private rattle(): void {
-    const pitch = 0.9 + Math.random() * 0.2;
-    this.noise({ length: 0.09, frequency: 1700 * pitch, volume: 0.75 });
-    this.tone(190 * pitch, 60, 0.07, 0.6);
-    this.click(0.03, 2600, 0.2);
   }
 
   private zap(): void {
