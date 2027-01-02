@@ -1,4 +1,5 @@
 import { type Blueprint, type Hall, type Mound, STOREY } from "./blueprint";
+import { countOf, isCar } from "./cars";
 import { readKit } from "./kit";
 import { kitOnDisk } from "./kit-on-disk";
 import { weightOf } from "./extras";
@@ -11,6 +12,7 @@ import type { Placed } from "./place-pieces";
 import { placePieces } from "./place-pieces";
 import { RESSORTS } from "./sample-works";
 import { SAMPLES } from "./samples";
+import { SIZES } from "./sizes";
 import { type Zone, weld } from "./weld";
 
 const kit = readKit(kitOnDisk());
@@ -262,7 +264,12 @@ describe("la maquette", () => {
         0,
       );
       // (les figurants ne sont pas soudés, mais ils pèsent)
-      const real = welded + weightOf(sample);
+      // (une voiture ne compte que pour une part de son poids)
+      const spared = (sample.things ?? [])
+        .filter(isCar)
+        .map(({ piece }) => [piece, SIZES[piece]![1]] as const)
+        .reduce((sum, [id, whole]) => sum + whole - countOf(id, whole), 0);
+      const real = welded + weightOf(sample) - spared;
       const { triangles } = modelOf(sample, kit, { level: 0, roofs: false });
       expect(Math.abs(triangles / real - 1)).toBeLessThan(0.05);
     }
