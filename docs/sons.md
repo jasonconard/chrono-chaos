@@ -33,7 +33,8 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 | Cris, tir de revolver, claquement final du rechargement, coup sur la tête (`design/sounds/*.mp3`) | ElevenLabs, textes dans `tools/make-sounds.mjs` | Selon l'offre au moment de la création : **avec l'offre gratuite, pas d'usage commercial**, même en s'abonnant ensuite, et ElevenLabs à créditer |
 | Voix, radio et clés des gardes (`design/sounds/gardes/`) | Synthèse, `tools/make-guards.mjs` | Libre : tout est calculé ici |
 | Voix des morts-vivants (`design/sounds/morts/`) | Synthèse, `tools/make-groans.mjs` | Libre : tout est calculé ici |
-| Musiques des menus et des cartes (`design/music/`) | Composée et calculée par `tools/make-music.mjs` | À nous |
+| Musiques des menus et des cartes (`src/assets/music/`) | Suno, compte Pro, 2 janvier 2027, coupées en boucle | Téléchargées avec un abonnement payant : usage commercial permis par Suno |
+| Anciennes musiques (`design/music/`), plus dans le jeu | Composées et calculées par `tools/make-music.mjs` | À nous |
 | Ambiance des cartes (`design/sounds/air/`), sauf les sons enregistrés listés ici | Calculée par `tools/make-ambience.mjs` | À nous |
 | Cheval (`design/sounds/freesound/cheval-269571.mp3`) | Freesound, « horse neigh shortened.wav » de shadoWisp, https://freesound.org/s/269571/, pris le 23 décembre 2026 | CC0 : usage libre, sans crédit |
 | Enseigne (`design/sounds/freesound/enseigne-861827.mp3`) | Freesound, « Creaking Metal Wire of Wooden Gate » de qubodup, https://freesound.org/s/861827/, pris le 23 décembre 2026 | CC0 : usage libre, sans crédit |
@@ -63,6 +64,23 @@ La clé Freesound va dans `.env.freesound` (`FREESOUND_API_KEY=…`), qui n'est 
 Pour chaque son de Freesound gardé, ajouter une ligne : fichier, titre, auteur, lien, licence, date.
 
 À relire avant une sortie commerciale : la licence de Stability AI, et les conditions de l'API Freesound, dont l'usage commercial se négocie avec eux.
+
+## Les musiques
+
+Huit morceaux faits avec Suno le 2 janvier 2027, environ quatre minutes chacun. Le jeu n'en garde qu'une boucle de deux minutes : un morceau est décompressé en entier dans la mémoire, et quatre minutes y prendraient environ 85 Mo. Passages gardés, en secondes dans le WAV d'origine :
+
+| Fichier | De | À |
+| --- | --- | --- |
+| `menu.mp3` | 71,58 | 192,29 |
+| `town.mp3` | 40,99 | 169,41 |
+| `castle.mp3` | 79,71 | 204,92 |
+| `tower.mp3` | 56,47 | 181,58 |
+| `alley.mp3` | 30,08 | 150,04 |
+| `planet.mp3` | 25,04 | 157,81 |
+| `manor.mp3` | 30,94 | 172,90 |
+| `karaoke.mp3` | 91,19 | 195,54 |
+
+La fin se fond sur 0,18 s dans ce qui précède le début, juste avant un temps fort. MP3 à 128 kbit/s, 44,1 kHz, entre −17 et −21 LUFS : le volume des morceaux qu'ils remplacent.
 
 ## Les voix des morts-vivants
 

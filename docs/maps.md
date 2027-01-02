@@ -373,7 +373,7 @@ Des cairns, solides, signalent le bas des rampes ; leur milieu, plus clair, est 
 
 La tuyère fume, les voyants clignotent, le drapeau et le linge du bunker claquent, plus fort dans la tempête. Des bêtes à pattes, les grignotins, détalent et s'enfouissent quand on approche ; des raies planent au loin. Rien de tout cela n'arrête une balle.
 
-Sons d'ambiance : le feu du vaisseau, le ronflement des deux générateurs. La musique, « Mirage », est composée par `tools/make-music.mjs`.
+Sons d'ambiance : le feu du vaisseau, le ronflement des deux générateurs. La musique, « Mirage », vient de Suno ([sons](sons.md)).
 
 ### Les zones
 
@@ -483,7 +483,7 @@ En Facile, ils arrivent une vague plus tard et servent moins souvent ; en Diffic
 
 Horloges, flammes, rideaux, fauteuil à bascule, cuves, chauves-souris et pluie : pour le décor seulement. Pendant une coupure, les lampes s'éteignent ; les bougies et les cheminées restent, et la lune éclaire un peu plus la cour.
 
-Sons d'ambiance : les feux de cheminée et les cuves. La musique, une valse au clavecin et à l'orgue, est composée par `tools/make-music.mjs`.
+Sons d'ambiance : les feux de cheminée et les cuves. La musique, « Sépulcre », vient de Suno ([sons](sons.md)) : de l'horreur glauque, sans râles, pour ne pas les confondre avec ceux des morts-vivants.
 
 ### Les zones
 

@@ -34,9 +34,9 @@ describe("la musique des menus", () => {
     return music;
   };
 
-  it("commence par « Néon », sans fin tant qu'on n'ouvre pas le lecteur", () => {
+  it("commence par « Chrono Chaos », sans fin tant qu'on n'ouvre pas le lecteur", () => {
     const music = start();
-    expect(music.tune().title).toBe("Néon");
+    expect(music.tune().title).toBe("Chrono Chaos");
     expect(music.playing()).toBe(true);
     expect(music.endless()).toBe(true);
     music.listen();
@@ -66,7 +66,7 @@ describe("la musique des menus", () => {
     expect(music.tune().title).toBe("Mirage");
     expect(music.playing()).toBe(false);
     await router.navigateByUrl("/jeu");
-    expect(music.tune().title).toBe("Néon");
+    expect(music.tune().title).toBe("Chrono Chaos");
     expect(music.playing()).toBe(true);
     expect(music.endless()).toBe(true);
     await router.navigateByUrl("/");

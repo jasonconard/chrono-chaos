@@ -40,7 +40,7 @@ describe("le lecteur de musique", () => {
     expect(all).toHaveLength(TUNES.length);
     expect(all[1]!.textContent).toContain("Cow-boy");
     expect(all[1]!.textContent).toContain("Trou-les-Mouches");
-    expect(title()).toBe("Néon");
+    expect(title()).toBe("Chrono Chaos");
     expect(all[0]!.getAttribute("aria-pressed")).toBe("true");
   });
 
@@ -78,7 +78,7 @@ describe("le lecteur de musique", () => {
     const gauge = page.querySelector<HTMLInputElement>(
       "[aria-label='Avancée dans le morceau']",
     )!;
-    expect(gauge.max).toBe("123");
+    expect(gauge.max).toBe("120");
     gauge.value = "65";
     gauge.dispatchEvent(new Event("input", { bubbles: true }));
     await fixture.whenStable();

@@ -69,6 +69,7 @@ Neuf étapes, essayées et validées le 26 décembre 2026 ([cadrage](editeur-de-
 - Validé le 27 décembre 2026 entre un iPad et un téléphone : le mode Survie, les personnages créés et les chats de Bourbon Alley
 - Groupe en ligne, sorti en 0.1.19 le 30 décembre 2026 : parties enchaînées avec le même code, retardataires, envies des invités, relais de douze heures ([plan](plans/2026-12-30-groupe-en-ligne.md)). À essayer sur de vrais appareils
 - Corrigé dans la 0.1.19 : éliminé, le décor s'affiche autour du joueur que l'on suit
+- Musiques des menus et des sept cartes refaites avec Suno, en boucles de deux minutes, le 2 janvier 2027 ([sons](sons.md))
 
 ## Abandonné
 

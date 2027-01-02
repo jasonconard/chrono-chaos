@@ -181,7 +181,7 @@ Le gyroscope, les vibrations et le plein écran se règlent dans les réglages, 
 
 Les menus aussi répondent, par un son et une vibration (`src/app/shared/ui-feel.ts`) : le service écoute toute la page et reconnaît le bouton touché, donc un nouveau bouton n'a rien à ajouter. `data-cue` impose un autre retour. Les sons suivent « Volume » et « Tirs et bruits ».
 
-La **musique des menus** (« Néon », deux minutes en boucle, `src/assets/music/menu.mp3`) démarre au premier appui, passe d'un écran à l'autre et s'efface au lancement d'une partie (`src/app/shared/menu-music.ts`). Elle a son volume dans les réglages ; à zéro, elle n'est pas chargée. En partie, chaque carte peut avoir son morceau, plus bas que les bruits (`TUNES`, dans `src/app/audio/tunes.ts`) : « Cow-boy » pour la ville, « Gothique » pour le château, « Bourbon » pour les ruelles, « Mirage » pour la Planète K, « Kurosaki » pour la tour.
+La **musique des menus** (« Chrono Chaos », deux minutes en boucle, `src/assets/music/menu.mp3`) démarre au premier appui, passe d'un écran à l'autre et s'efface au lancement d'une partie (`src/app/shared/menu-music.ts`). Elle a son volume dans les réglages ; à zéro, elle n'est pas chargée. En partie, chaque carte peut avoir son morceau, plus bas que les bruits (`TUNES`, dans `src/app/audio/tunes.ts`) : « Cow-boy » pour la ville, « Gothique » pour le château, « Bourbon » pour les ruelles, « Mirage » pour la Planète K, « Kurosaki » pour la tour.
 
 Le **lecteur de musique** (`#/musique`, la note sur l'accueil) fait écouter les huit morceaux : lecture, pause, suivant, précédent, avancer, boucle, volume. « Utiliser pour… » donne un morceau aux menus ou à n'importe quelle carte ; en pause, une ligne change celui de la partie, et le garde pour cette carte. Sur une carte de l'éditeur, la musique de l'auteur reste la règle : le changement ne vaut que pour la partie. En ligne, chacun entend la sienne, rien n'est envoyé. Les choix sont gardés sur l'appareil (`src/app/game/tune-choice.ts`).
 
@@ -316,7 +316,7 @@ L'ambiance de chaque carte (`src/app/audio/scenery.ts` : qui s'entend où et qua
 node --env-file=.env tools/make-sounds.mjs          # ce qui manque, sans rien dépenser
 node --env-file=.env tools/make-sounds.mjs <nom>    # fabrique ce son (crédits)
 node tools/make-ambience.mjs                        # ambiance des cartes : aucun crédit
-node tools/make-music.mjs neon                      # musiques : neon va dans src/assets/music/menu.mp3, cowboy dans town.mp3, gothique dans castle.mp3, bourbon dans alley.mp3, mirage dans planet.mp3, kurosaki dans tower.mp3
+node tools/make-music.mjs neon                      # anciennes musiques, composées en code, dans design/music/ (celles du jeu viennent de Suno : docs/sons.md)
 node tools/listen.mjs                               # page d'écoute : design/sounds/ecoute.html
 node tools/make-bank.mjs                            # réunit les sons gardés pour le jeu
 ```
